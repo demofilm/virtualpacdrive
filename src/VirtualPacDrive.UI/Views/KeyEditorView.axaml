@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             x:Class="VirtualPacDrive.UI.Views.KeyEditorView"
+             x:DataType="vm:KeyEditorViewModel">
+
+  <Border Classes="card" Padding="0">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,10,16,16" Spacing="3">
+
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+          <TextBlock Classes="h2" Margin="0,4,0,0" Text="{Binding Title}" />
+          <Button Grid.Column="1" Content="{loc:T editor.copy}" Command="{Binding CopyKeyCommand}" />
+          <Button Grid.Column="2" Content="{loc:T editor.paste}" Command="{Binding PasteKeyCommand}" />
+          <Button Grid.Column="3" Content="{loc:T editor.clear}" Command="{Binding ClearKeyCommand}" Classes="danger"
+                  IsVisible="{Binding HasKey}" />
+        </Grid>
+
+        <!-- ready-made buttons -->
+        <TextBlock Classes="label" Text="{loc:T editor.presets}" />
+        <ItemsControl ItemsSource="{Binding PresetChips}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PresetChip">
+              <Border Classes="chip" Background="{Binding Background}" ToolTip.Tip="{Binding ToolTipText}"
+                      PointerPressed="OnApplyPressed">
+                <TextBlock Text="{Binding Label}" Foreground="{Binding Foreground}" FontSize="11" FontWeight="SemiBold" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel IsVisible="{Binding NoKey}" Spacing="8" Margin="0,8,0,0">
+          <TextBlock Text="{loc:T editor.empty}" TextWrapping="Wrap" Classes="muted" />
+          <Button Content="{loc:T editor.create}" Command="{Binding CreateKeyCommand}" Classes="primary" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding HasKey}" Spacing="3">
+
+          <!-- name -->
+          <TextBlock Classes="label" Text="{loc:T editor.label}" />
+          <TextBox Text="{Binding Label}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" FontSize="15" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T editor.label.help}" />
+
+          <!-- colour -->
+          <TextBlock Classes="label" Text="{loc:T editor.color}" />
+          <ItemsControl ItemsSource="{Binding Swatches}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColorSwatch">
+                <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding ToolTipText}" PointerPressed="OnApplyPressed" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Border Width="36" Height="32" CornerRadius="6" Background="{Binding ColorBrush}" BorderBrush="#66FFFFFF" BorderThickness="1" />
+            <TextBox Grid.Column="1" Text="{Binding ColorHex}" PlaceholderText="#RRGGBB" MaxLength="9"
+                     Classes.invalid="{Binding !ColorValid}" />
+            <Button Grid.Column="2" Content="{loc:T editor.pick}" Command="{Binding PickColorCommand}" ToolTip.Tip="{loc:T editor.pick.tip}" />
+          </Grid>
+          <Border IsVisible="{Binding Picking}" Background="#2B3340" CornerRadius="6" Padding="10" Margin="0,4,0,0">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{loc:T editor.pick.help}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Width="44" Height="26" CornerRadius="4" Background="{Binding PickBrush}" BorderBrush="#66FFFFFF" BorderThickness="1" />
+                <TextBlock Text="{Binding PickHex}" VerticalAlignment="Center" Classes="mono" />
+                <Button Content="{loc:T dialog.cancel}" Command="{Binding CancelPickCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="label" Text="{loc:T editor.color.used.title}" IsVisible="{Binding HasUsedColors}" />
+          <ItemsControl ItemsSource="{Binding UsedColors}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColorSwatch">
+                <Border Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Hex}" PointerPressed="OnApplyPressed" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{loc:T editor.dim}" />
+            <TextBlock Grid.Column="1" Classes="label" Text="{Binding DimText}" />
+          </Grid>
+          <Slider Minimum="0" Maximum="100" Value="{Binding Dim}" />
+
+          <TextBlock Classes="label" Text="{loc:T editor.textcolor}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding TextColorHex}" PlaceholderText="{loc:T editor.textcolor.auto}" Classes.invalid="{Binding !TextColorValid}" />
+            <Button Grid.Column="1" Content="{loc:T editor.textcolor.reset}" Command="{Binding UseTextColorAutoCommand}" />
+          </Grid>
+
+          <!-- pressing -->
+          <TextBlock Classes="h2" Text="{loc:T editor.section.press}" />
+          <TextBlock Classes="label" Margin="0" Text="{loc:T editor.action}" />
+          <ComboBox SelectedIndex="{Binding ActionIndex}" HorizontalAlignment="Stretch">
+            <ComboBoxItem Content="{loc:T editor.action.0}" />
+            <ComboBoxItem Content="{loc:T editor.action.1}" />
+            <ComboBoxItem Content="{loc:T editor.action.2}" />
+            <ComboBoxItem Content="{loc:T editor.action.3}" />
+            <ComboBoxItem Content="{loc:T editor.action.4}" />
+            <ComboBoxItem Content="{loc:T editor.action.5}" />
+            <ComboBoxItem Content="{loc:T editor.action.6}" />
+            <ComboBoxItem Content="{loc:T editor.action.7}" />
+            <ComboBoxItem Content="{loc:T editor.action.8}" />
+            <ComboBoxItem Content="{loc:T editor.action.9}" />
+          </ComboBox>
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ActionHelp}" />
+
+          <StackPanel IsVisible="{Binding ShowTargetProfile}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.targetprofile}" />
+            <ComboBox ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding TargetProfile}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding ShowChannel}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.channel}" />
+            <NumericUpDown Minimum="-1" Maximum="255" Increment="1" FormatString="0" Value="{Binding Channel}"
+                           HorizontalAlignment="Left" Width="160" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ChannelHint}" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding ShowKeyboardKey}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.key}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBox x:Name="KeyBox" IsReadOnly="True" Text="{Binding KeyDisplay}" PlaceholderText="{loc:T editor.key.watermark}"
+                       GotFocus="OnKeyBoxGotFocus" LostFocus="OnKeyBoxLostFocus" />
+              <Button Grid.Column="1" Content="{loc:T editor.key.clear}" Command="{Binding ClearKeyboardKeyCommand}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <CheckBox Content="Ctrl" IsChecked="{Binding Ctrl}" />
+              <CheckBox Content="Alt" IsChecked="{Binding Alt}" />
+              <CheckBox Content="Shift" IsChecked="{Binding Shift}" />
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding CaptureHint}" />
+            <TextBlock Classes="warn" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding MsmeKeyWarning}" Text="{loc:T editor.key.msmewarn}" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding ShowPressSettings}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.mode}" />
+            <ComboBox SelectedIndex="{Binding ModeIndex}" HorizontalAlignment="Stretch">
+              <ComboBoxItem Content="{loc:T editor.mode.0}" />
+              <ComboBoxItem Content="{loc:T editor.mode.1}" />
+              <ComboBoxItem Content="{loc:T editor.mode.2}" />
+            </ComboBox>
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ModeHelp}" />
+            <StackPanel IsVisible="{Binding ShowPulse}" Spacing="3">
+              <TextBlock Classes="label" Text="{loc:T editor.pulse}" />
+              <NumericUpDown Minimum="10" Maximum="5000" Increment="10" FormatString="0" Value="{Binding PulseMs}"
+                             HorizontalAlignment="Left" Width="160" />
+            </StackPanel>
+          </StackPanel>
+
+          <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+            <TextBlock Text="{Binding RouteText}" TextWrapping="Wrap" />
+          </Border>
+
+          <!-- lamp -->
+          <TextBlock Classes="h2" Text="{loc:T editor.section.lamp}" />
+          <ComboBox SelectedIndex="{Binding LampIndex}" HorizontalAlignment="Stretch">
+            <ComboBoxItem Content="{loc:T editor.lamp.0}" />
+            <ComboBoxItem Content="{loc:T editor.lamp.1}" />
+            <ComboBoxItem Content="{loc:T editor.lamp.2}" />
+          </ComboBox>
+          <CheckBox IsVisible="{Binding ShowInvert}" IsChecked="{Binding Invert}" Content="{loc:T editor.lamp.invert}" />
+
+          <!-- tools -->
+          <TextBlock Classes="h2" Text="{loc:T editor.section.tools}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="{loc:T editor.test}" Command="{Binding TestPressCommand}" ToolTip.Tip="{loc:T editor.test.tip}" />
+            <TextBlock Text="{loc:T editor.move}" VerticalAlignment="Center" Classes="muted" Margin="10,0,0,0" />
+            <Button Content="←" Command="{Binding MoveCommand}" CommandParameter="left" />
+            <Button Content="↑" Command="{Binding MoveCommand}" CommandParameter="up" />
+            <Button Content="↓" Command="{Binding MoveCommand}" CommandParameter="down" />
+            <Button Content="→" Command="{Binding MoveCommand}" CommandParameter="right" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

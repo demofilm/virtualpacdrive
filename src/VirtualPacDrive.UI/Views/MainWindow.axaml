@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+        xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+        xmlns:v="clr-namespace:VirtualPacDrive.UI.Views"
+        x:Class="VirtualPacDrive.UI.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Virtual PacDrive"
+        Width="1320" Height="840" MinWidth="1100" MinHeight="700"
+        Icon="avares://VirtualPacDrive.UI/Assets/app.ico"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="*,Auto">
+    <Grid ColumnDefinitions="188,*">
+
+      <!-- navigation -->
+      <Border Classes="side">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="18,18,18,16" Orientation="Horizontal" Spacing="10">
+            <UniformGrid Columns="2" Width="30" Height="30">
+              <Border Background="#2ECC40" CornerRadius="4" Margin="1" />
+              <Border Background="#FFD21F" CornerRadius="4" Margin="1" />
+              <Border Background="#2D8CFF" CornerRadius="4" Margin="1" />
+              <Border Background="#FF3B30" CornerRadius="4" Margin="1" />
+            </UniformGrid>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Virtual" FontSize="15" FontWeight="SemiBold" LineHeight="16" />
+              <TextBlock Text="PacDrive" FontSize="15" FontWeight="SemiBold" LineHeight="16" />
+            </StackPanel>
+          </StackPanel>
+
+          <TextBlock DockPanel.Dock="Bottom" Classes="muted" FontSize="11" Margin="18,10"
+                     Text="{Binding Help.VersionText}" />
+
+          <ListBox Classes="nav" SelectedIndex="{Binding Page, Mode=TwoWay}">
+            <ListBoxItem><TextBlock Text="{loc:T nav.deck}" /></ListBoxItem>
+            <ListBoxItem><TextBlock Text="{loc:T nav.connections}" /></ListBoxItem>
+            <ListBoxItem><TextBlock Text="{loc:T nav.settings}" /></ListBoxItem>
+            <ListBoxItem><TextBlock Text="{loc:T nav.diagnostics}" /></ListBoxItem>
+            <ListBoxItem><TextBlock Text="{loc:T nav.help}" /></ListBoxItem>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- pages -->
+      <Grid Grid.Column="1">
+        <Panel IsVisible="{Binding IsDeckPage}"><v:DeckView DataContext="{Binding Deck}" /></Panel>
+        <Panel IsVisible="{Binding IsConnectionsPage}"><v:ConnectionsView DataContext="{Binding Connections}" /></Panel>
+        <Panel IsVisible="{Binding IsSettingsPage}"><v:SettingsView DataContext="{Binding Settings}" /></Panel>
+        <Panel IsVisible="{Binding IsDiagnosticsPage}"><v:DiagnosticsView DataContext="{Binding Diagnostics}" /></Panel>
+        <Panel IsVisible="{Binding IsHelpPage}"><v:HelpView DataContext="{Binding Help}" /></Panel>
+      </Grid>
+    </Grid>
+
+    <!-- status bar -->
+    <Border Grid.Row="1" Classes="statusbar">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="22">
+        <v:StatusChip DataContext="{Binding DeckStatus}" />
+        <v:StatusChip Grid.Column="1" DataContext="{Binding MsmeStatus}" />
+        <v:StatusChip Grid.Column="2" DataContext="{Binding MfmeStatus}" />
+        <TextBlock Grid.Column="3" Text="{Binding Notice}" Classes="warn" TextTrimming="CharacterEllipsis"
+                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Text="{loc:T status.profile}" Classes="muted" />
+          <TextBlock Text="{Binding ProfileName}" FontWeight="SemiBold" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

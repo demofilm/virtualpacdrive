@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             x:Class="VirtualPacDrive.UI.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="24,18,24,24" Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="{loc:T settings.title}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T settings.deck.title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T settings.deck.intro}" />
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0">
+            <ComboBox ItemsSource="{Binding Decks}" SelectedItem="{Binding SelectedDeck}" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="1" Content="{loc:T settings.deck.refresh}" Command="{Binding RefreshDecksCommand}" />
+          </Grid>
+          <TextBlock Classes="muted" FontSize="11" Text="{Binding DeckCountText}" />
+
+          <Grid ColumnDefinitions="140,*,60" Margin="0,8,0,0">
+            <TextBlock Text="{loc:T settings.brightness}" VerticalAlignment="Center" />
+            <Slider Grid.Column="1" Minimum="5" Maximum="100" Value="{Binding Brightness}" />
+            <TextBlock Grid.Column="2" Text="{Binding BrightnessText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          </Grid>
+          <CheckBox IsChecked="{Binding ShowChannelNumbers}" Content="{loc:T settings.channelnumbers}" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T settings.channelnumbers.help}" />
+          <TextBlock Classes="warn" TextWrapping="Wrap" Margin="0,6,0,0" Text="{loc:T settings.elgato}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T settings.profiles.title}" />
+          <CheckBox IsChecked="{Binding AutoSwitchProfiles}" Content="{loc:T settings.autoswitch}" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T settings.autoswitch.help}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T settings.program.title}" />
+          <Grid ColumnDefinitions="140,260" Margin="0,0,0,4">
+            <TextBlock Text="{loc:T settings.language}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" SelectedIndex="{Binding LanguageIndex}" HorizontalAlignment="Stretch">
+              <ComboBoxItem Content="{loc:T settings.language.auto}" />
+              <ComboBoxItem Content="English" />
+              <ComboBoxItem Content="Nederlands" />
+            </ComboBox>
+          </Grid>
+          <CheckBox IsChecked="{Binding StartWithWindows}" Content="{loc:T settings.startwithwindows}" />
+          <CheckBox IsChecked="{Binding StartMinimized}" Content="{loc:T settings.startminimized}" />
+          <CheckBox IsChecked="{Binding CloseToTray}" Content="{loc:T settings.closetotray}" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T settings.closetotray.help}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T settings.admin.title}" />
+          <TextBlock Text="{Binding AdminText}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T settings.admin.help}" />
+          <Button Content="{loc:T settings.admin.restart}" Command="{Binding RestartAdminCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T settings.files.title}" />
+          <TextBlock Text="{Binding DataFolder}" Classes="mono" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{loc:T settings.files.data}" Command="{Binding OpenDataFolderCommand}" />
+            <Button Content="{loc:T settings.files.profiles}" Command="{Binding OpenProfilesFolderCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

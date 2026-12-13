@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VirtualPacDrive.Core/VirtualPacDrive.Core.csproj" />
+    <Project Path="src/VirtualPacDrive.UI/VirtualPacDrive.UI.csproj" />
+    <Project Path="src/VirtualPacDrive.App/VirtualPacDrive.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VirtualPacDrive.Tests/VirtualPacDrive.Tests.csproj" />
+  </Folder>
+</Solution>

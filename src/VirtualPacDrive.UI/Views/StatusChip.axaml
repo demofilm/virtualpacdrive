@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             x:Class="VirtualPacDrive.UI.Views.StatusChip"
+             x:DataType="vm:StatusItem">
+  <StackPanel Orientation="Horizontal" Spacing="7" ToolTip.Tip="{Binding Text}">
+    <Ellipse Classes="dot" Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" />
+    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <TextBlock Text="{Binding Text}" Classes="muted" MaxWidth="330" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             x:Class="VirtualPacDrive.UI.Views.DiagnosticsView"
+             x:DataType="vm:DiagnosticsViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,*" Margin="24,18,24,16" RowSpacing="12">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="h1" Text="{loc:T diag.title}" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T diag.intro}" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h2" Margin="0" Text="{loc:T diag.lamps}" />
+        <ItemsControl ItemsSource="{Binding Lamps}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="16" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LampViewModel">
+              <Border Width="40" Height="40" Margin="2" CornerRadius="20" BorderThickness="2" BorderBrush="#3A4049"
+                      Background="{Binding Fill}">
+                <TextBlock Text="{Binding Channel}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="#C8CED6" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T diag.lamps.help}" />
+
+        <TextBlock Text="{Binding Counters}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+          <Button Content="{loc:T diag.lamptest}" Command="{Binding LampTestCommand}" ToolTip.Tip="{loc:T diag.lamptest.tip}" />
+          <Button Content="{loc:T diag.demo}" Command="{Binding DemoCommand}" ToolTip.Tip="{loc:T diag.demo.tip}" />
+          <Button Classes="primary" Content="{loc:T diag.copy}" Command="{Binding CopyCommand}" ToolTip.Tip="{loc:T diag.copy.tip}" />
+          <Button Content="{loc:T diag.openlog}" Command="{Binding OpenLogFolderCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding DemoText}" Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="2" Classes="card" Padding="0">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto" Margin="14,10,14,6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T diag.log}" />
+          <Button Grid.Column="1" Content="{loc:T diag.log.clear}" Command="{Binding ClearLogCommand}" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="14,0,14,12">
+          <TextBox Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                   FontFamily="Consolas, Cascadia Mono, Courier New" FontSize="12" Background="#14161A" BorderThickness="0" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

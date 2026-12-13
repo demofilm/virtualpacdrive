@@ -1,0 +1,42 @@
+; Same export names and ordinals as Ultimarc's PacDrive SDK (dll\PacDrive.def, Ben Baker, MIT licence),
+; so a program that imports PacDrive32.dll / PacDrive64.dll by name or by ordinal binds to this one.
+; VpdShimVersion is ours: it lets the Virtual PacDrive application recognise its own DLL.
+; Left out on purpose: the compiled SDK DLLs also carry an accidental C++-named export of Pac64UpdateFirmware (it is not in the SDK's
+; .def and its header has no extern "C", so no program can reach it by name); a firmware update means nothing for a virtual device.
+; tools\compare_exports.py checks the rest against the real DLLs.
+EXPORTS
+	PacSetCallbacks				@1
+	PacInitialize				@2
+	PacShutdown					@3
+	PacSetLEDState				@4
+	PacSetLEDStates				@5
+	Pac64SetLEDStates			@6
+	Pac64SetLEDState			@7
+	Pac64SetLEDStatesRandom		@8
+	Pac64SetLEDIntensities		@9
+	Pac64SetLEDIntensity		@10
+	Pac64SetLEDFadeTime			@11
+	Pac64SetLEDFlashSpeeds		@12
+	Pac64SetLEDFlashSpeed		@13
+	Pac64StartScriptRecording	@14
+	Pac64StopScriptRecording	@15
+	Pac64SetScriptStepDelay		@16
+	Pac64RunScript				@17
+	Pac64ClearFlash				@18
+	Pac64SetDeviceId			@19
+	PacGetDeviceType			@20
+	PacGetVendorId				@21
+	PacGetProductId				@22
+	PacGetVersionNumber			@23
+	PacGetVendorName			@24
+	PacGetProductName			@25
+	PacGetSerialNumber			@26
+	PacGetDevicePath			@27
+	PacProgramUHid				@28
+	PacSetServoStik4Way			@29
+	PacSetServoStik8Way			@30
+	USBButtonConfigurePermanent	@31
+	USBButtonConfigureTemporary	@32
+	USBButtonConfigureColor		@33
+	USBButtonGetState			@34
+	VpdShimVersion				@100

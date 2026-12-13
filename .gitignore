@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+*.user
+
+# build output of build\build.ps1
+build/publish/
+build/stage/
+dist/
+
+# native build output (shim\build.ps1)
+shim/out/
+
+# python bytecode of tools\
+__pycache__/
+
+# the usbip-win2 installer is downloaded by build\build.ps1 (checked against SHA256.txt); its licence and hash stay in the repository
+third_party/usbip-win2/*.exe

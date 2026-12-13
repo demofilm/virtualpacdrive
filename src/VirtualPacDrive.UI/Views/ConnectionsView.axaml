@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             xmlns:v="clr-namespace:VirtualPacDrive.UI.Views"
+             x:Class="VirtualPacDrive.UI.Views.ConnectionsView"
+             x:DataType="vm:ConnectionsViewModel">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="24,18,24,24" Spacing="14" MaxWidth="940" HorizontalAlignment="Left">
+
+      <TextBlock Classes="h1" Text="{loc:T conn.title}" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.intro}" />
+
+      <!-- at a glance -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="140,*"><TextBlock Text="{Binding DeckStatus.Title}" FontWeight="SemiBold" /><v:StatusChipLine Grid.Column="1" DataContext="{Binding DeckStatus}" /></Grid>
+          <Grid ColumnDefinitions="140,*"><TextBlock Text="{Binding MsmeStatus.Title}" FontWeight="SemiBold" /><v:StatusChipLine Grid.Column="1" DataContext="{Binding MsmeStatus}" /></Grid>
+          <Grid ColumnDefinitions="140,*"><TextBlock Text="{Binding MfmeStatus.Title}" FontWeight="SemiBold" /><v:StatusChipLine Grid.Column="1" DataContext="{Binding MfmeStatus}" /></Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- MSME -->
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T conn.msme.title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.msme.intro}" />
+
+          <CheckBox IsChecked="{Binding UsbEnabled}" Content="{loc:T conn.usb.enable}" Margin="0,6,0,0" />
+
+          <Grid ColumnDefinitions="200,Auto,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="6">
+            <TextBlock Text="{loc:T conn.mfme.devices}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <NumericUpDown Grid.Column="1" Minimum="1" Maximum="8" FormatString="0" Value="{Binding VirtualDevices}" Width="120" />
+            <TextBlock Grid.Column="2" Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding VirtualDevicesHint}" />
+            <TextBlock Grid.Row="1" Text="{loc:T conn.usb.serials}" VerticalAlignment="Center" />
+            <TextBox Grid.Row="1" Grid.Column="1" Width="120" Text="{Binding UsbSerials}" PlaceholderText="{loc:T conn.usb.serials.watermark}" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Text="{loc:T conn.usb.serials.help}" />
+          </Grid>
+
+          <TextBlock Classes="bad" TextWrapping="Wrap" IsVisible="{Binding DriverMissing}" Text="{loc:T conn.usb.nodriver}" />
+
+          <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+            <TextBlock Text="{Binding UsbText}" TextWrapping="Wrap" />
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="{loc:T conn.usb.install}" Command="{Binding InstallDriverCommand}" IsVisible="{Binding DriverMissing}" />
+            <Button Content="{loc:T conn.usb.attach}" Command="{Binding AttachUsbCommand}" />
+            <Button Content="{loc:T conn.usb.detach}" Command="{Binding DetachUsbCommand}" />
+          </StackPanel>
+
+          <TextBlock Classes="label" Text="{loc:T conn.msme.folder}" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+            <TextBox Text="{Binding MsmeFolder}" PlaceholderText="{Binding MsmeFolderHint}" />
+            <Button Grid.Column="1" Content="{loc:T conn.browse}" Command="{Binding BrowseMsmeFolderCommand}" />
+            <Button Grid.Column="2" Content="{loc:T conn.msme.openfolder}" Command="{Binding OpenMsmeFolderCommand}" />
+          </Grid>
+
+          <TextBlock Classes="h2" Text="{loc:T conn.wiring.heading}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.wiring.intro}" />
+          <Border Background="#181B20" CornerRadius="6" Padding="10">
+            <TextBlock Text="{Binding WiringPreview}" TextWrapping="Wrap" Classes="mono" />
+          </Border>
+          <TextBlock Classes="warn" TextWrapping="Wrap" IsVisible="{Binding MsmeRunning}" Text="{loc:T conn.msme.running}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="{loc:T conn.wiring.write}" Command="{Binding WriteWiringCommand}" />
+            <Button Content="{loc:T conn.fromwiring.button}" Command="{Binding ProfileFromWiringCommand}" ToolTip.Tip="{loc:T conn.fromwiring.tip}" />
+          </StackPanel>
+
+          <!-- the optional controller panel of some MSME builds -->
+          <TextBlock Classes="h2" Text="{loc:T conn.link.heading}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.link.intro}" />
+          <CheckBox IsChecked="{Binding LinkEnabled}" Content="{loc:T conn.msme.enable}" />
+          <StackPanel Spacing="6" IsVisible="{Binding LinkEnabled}">
+            <CheckBox IsChecked="{Binding AutoDetect}" Content="{loc:T conn.msme.auto}" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T conn.msme.auto.help}" />
+
+            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" RowSpacing="6" Margin="0,6,0,0"
+                  IsVisible="{Binding !AutoDetect}">
+              <TextBlock Text="{loc:T conn.msme.port}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Minimum="1" Maximum="65535" FormatString="0" Value="{Binding Port}" Width="160" HorizontalAlignment="Left" />
+              <TextBlock Grid.Row="1" Text="{loc:T conn.msme.key}" VerticalAlignment="Center" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Token}" PlaceholderText="{loc:T conn.msme.key.watermark}" />
+            </Grid>
+
+            <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,8,0,0">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding LinkText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding MsmeInfo}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{loc:T conn.msme.reconnect}" Command="{Binding ReconnectCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- MFME -->
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T conn.mfme.title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.mfme.intro}" />
+
+          <CheckBox IsChecked="{Binding MfmeEnabled}" Content="{loc:T conn.mfme.enable}" Margin="0,6,0,0" />
+
+          <TextBlock Classes="label" Text="{loc:T conn.mfme.folder}" />
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+            <TextBox Text="{Binding MfmeFolder}" PlaceholderText="C:\MFME" />
+            <Button Grid.Column="1" Content="{loc:T conn.browse}" Command="{Binding BrowseMfmeFolderCommand}" />
+            <Button Grid.Column="2" Content="{loc:T conn.mfme.find}" Command="{Binding FindMfmeCommand}" />
+            <Button Grid.Column="3" Content="{loc:T conn.msme.openfolder}" Command="{Binding OpenMfmeFolderCommand}" />
+          </Grid>
+          <TextBlock Classes="warn" TextWrapping="Wrap" Text="{Binding MfmeFolderInfo}" IsVisible="{Binding HasMfmeFolderInfo}" />
+
+          <Border Background="#181B20" CornerRadius="6" Padding="10" IsVisible="{Binding MfmeFolderOk}">
+            <ItemsControl ItemsSource="{Binding MfmeFiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" Classes="mono" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+            <Button Classes="primary" Content="{loc:T conn.mfme.install}" Command="{Binding InstallShimCommand}" />
+            <Button Content="{loc:T conn.mfme.uninstall}" Command="{Binding UninstallShimCommand}" />
+          </StackPanel>
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T conn.mfme.install.help}" />
+
+          <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+            <TextBlock Text="{Binding MfmeLive}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Keyboard -->
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T conn.keyboard.title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.keyboard.intro}" />
+
+          <CheckBox IsChecked="{Binding OnlySendKeysToTargets}" Content="{loc:T conn.keyboard.only}" Margin="0,6,0,0" />
+          <Grid ColumnDefinitions="160,*" IsEnabled="{Binding OnlySendKeysToTargets}">
+            <TextBlock Text="{loc:T conn.keyboard.targets}" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding KeyTargets}" PlaceholderText="mfme;msme" />
+          </Grid>
+          <CheckBox IsChecked="{Binding KeyboardWhenLinkDown}" Content="{loc:T conn.keyboard.fallback}" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T conn.keyboard.fallback.help}" />
+
+          <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,6,0,0">
+            <TextBlock Text="{Binding ForegroundText}" TextWrapping="Wrap" />
+          </Border>
+          <StackPanel IsVisible="{Binding ForegroundElevated}" Spacing="6">
+            <TextBlock Classes="bad" TextWrapping="Wrap" Text="{loc:T conn.keyboard.elevated}" />
+            <Button Content="{loc:T settings.admin.restart}" Command="{Binding RestartAdminCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

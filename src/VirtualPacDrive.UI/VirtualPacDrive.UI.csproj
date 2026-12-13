@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>VirtualPacDrive.UI</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Windows only on purpose (registry, user32, SendInput): the platform analyser would flag every call. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VirtualPacDrive.Core\VirtualPacDrive.Core.csproj" />
+    <AvaloniaResource Include="Assets\**" />
+    <InternalsVisibleTo Include="VirtualPacDrive.Tests" />
+  </ItemGroup>
+</Project>

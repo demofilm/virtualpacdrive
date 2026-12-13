@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Windows only on purpose (registry, user32). -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- MSME's own source, so the link client is tested against MSME's real server code (skipped when it is not there). -->
+    <!-- Optional: dotnet test -p:MsmeSource=<folder of MSME's source>  (or an environment variable MsmeSource). Empty = those tests are left out. -->
+    <MsmeSource Condition="'$(MsmeSource)' == ''"></MsmeSource>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(MsmeSource)\MSME.UI\PacDrive\ControllerLinkServer.cs')">
+    <DefineConstants>$(DefineConstants);MSME_SERVER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(MsmeSource)\MSME.UI\PacDrive\ControllerLinkServer.cs')">
+    <Compile Include="$(MsmeSource)\MSME.UI\PacDrive\ControllerLinkServer.cs" Link="Msme\ControllerLinkServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
+    <!-- The window is tested without a screen: Avalonia draws into memory (with Skia, so the pictures are real). -->
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\VirtualPacDrive.Core\VirtualPacDrive.Core.csproj" />
+    <ProjectReference Include="..\..\src\VirtualPacDrive.UI\VirtualPacDrive.UI.csproj" />
+  </ItemGroup>
+
+</Project>

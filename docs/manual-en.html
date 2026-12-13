@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual PacDrive - manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <span class="brand">Virtual PacDrive <small>manual · version 1.1</small></span>
+    <a href="manual-nl.html" hreflang="nl" lang="nl">Nederlands</a>
+  </div>
+</header>
+
+<main>
+
+<h1>Virtual PacDrive</h1>
+<p class="lead">Operate a fruit machine emulator (MSME or MFME) with a Stream Deck XL. The keys carry the names of the buttons
+(HOLD 1, START, HELD, NEEM CLUB, NEEM METER, UITBETALEN, INZET …), light up in the colours of the layout as soon as the machine switches
+the lamp on, and pressing a key does what that button does.</p>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#s1">How it works</a></li>
+    <li><a href="#s2">What you need</a></li>
+    <li><a href="#s3">Installing</a></li>
+    <li><a href="#s4">Quick start in five steps</a></li>
+    <li><a href="#s5">The window</a></li>
+    <li><a href="#s6">Setting up the keys: names, colours, keys</a></li>
+    <li><a href="#s7">Connecting MSME</a></li>
+    <li><a href="#s8">Connecting MFME</a></li>
+    <li><a href="#s9">Settings</a></li>
+    <li><a href="#s10">Diagnostics</a></li>
+    <li><a href="#s11">When something does not work</a></li>
+    <li><a href="#s12">Files, command line and privacy</a></li>
+    <li><a href="#s13">Limitations</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================== 1 -->
+<h2 id="s1">1. How it works</h2>
+
+<p>A fruit machine emulator can drive a real control panel: lamps on and off, and buttons you press. A real cabinet uses an Ultimarc PacDrive
+for the lamps. Virtual PacDrive presents itself to the emulator as <strong>two PacDrives of 16 outputs each</strong> - 32 channels in all, exactly
+enough for the 32 keys of a Stream Deck XL. MSME sees them as real PacDrive boards on USB (virtual USB devices that Virtual PacDrive plugs into Windows);
+MFME gets them through a replacement PacDrive DLL.</p>
+
+<div class="flow" role="img" aria-label="Diagram: MSME and MFME talk to Virtual PacDrive, which drives the Stream Deck XL">
+  <div class="node emu" style="grid-row:1;grid-column:1">MSME</div>
+  <div class="wire" style="grid-row:1;grid-column:2">virtual USB PacDrives<br>lamps ➜ &nbsp;⟵ key typing</div>
+  <div class="node core">Virtual PacDrive<small>2 × 16 channels</small></div>
+  <div class="wire usb">USB</div>
+  <div class="node deck">Stream Deck XL<small>32 keys</small></div>
+  <div class="node emu" style="grid-row:2;grid-column:1">MFME</div>
+  <div class="wire" style="grid-row:2;grid-column:2">replacement PacDrive DLL<br>lamps ➜ &nbsp;⟵ key typing</div>
+</div>
+
+<ul>
+  <li><strong>Lamps.</strong> The emulator switches lamp 3 on: the key with channel 3 lights up in its own colour. When the lamp goes off the key dims
+    (not completely dark, so you can still read the name).</li>
+  <li><strong>Buttons.</strong> You press a key. Virtual PacDrive types the keyboard key you have set for that button into the emulator
+    (a PacDrive has outputs only: the buttons of MSME and MFME are keyboard keys).</li>
+  <li><strong>Names and colours.</strong> A PacDrive only knows on and off, so the names and colours of the buttons live in Virtual PacDrive itself, per machine in a
+    <em>profile</em>. You choose them once; with the eyedropper (<b class="ui">Pick from screen</b>) you simply copy a colour from the machine's layout on your screen.</li>
+</ul>
+
+<div class="box note">
+  <span class="title">A key and a channel are two things</span>
+  A <em>channel</em> (0-31) is the number of the lamp and the button in the emulator. A <em>key</em> is a place on the Stream Deck.
+  You decide which channel goes with which key. Channels 0-15 are PacDrive 1, channels 16-31 are PacDrive 2.
+</div>
+
+<!-- ============================================================== 2 -->
+<h2 id="s2">2. What you need</h2>
+
+<ul>
+  <li><strong>Windows 10 or 11</strong> (64-bit). For MSME, Windows needs a small USB driver once (<i class="ext">usbip-win2</i>, it comes with the installer; Windows asks for administrator permission to install it).</li>
+  <li>A <strong>Stream Deck XL</strong> on a USB port. The program is built for the XL (8 × 4 keys); other models may work but have not been tested.</li>
+  <li><strong>MSME</strong> (any version that supports a PacDrive; nothing in MSME is changed) and/or <strong>MFME</strong> v20 (64-bit or 32-bit).</li>
+</ul>
+
+<div class="box warn">
+  <span class="title">Close Elgato's Stream Deck program</span>
+  Virtual PacDrive talks to the Stream Deck directly (USB). Elgato's program does too and writes its own pictures to the keys: the keys then flicker or
+  show the wrong pictures. Close it from its icon in the tray (<i class="ext">Quit</i>). Virtual PacDrive says so in the status bar when it is still running.
+  Elgato's software and plug-ins are not needed otherwise.
+</div>
+
+<!-- ============================================================== 3 -->
+<h2 id="s3">3. Installing</h2>
+
+<ol class="steps">
+  <li>Run <code>VirtualPacDrive-Setup-1.1.0.exe</code>. Windows may show a warning (<i class="ext">Windows protected your PC</i>) because the installer is not digitally signed.
+    Choose <i class="ext">More info</i> and then <i class="ext">Run anyway</i>.</li>
+  <li>Choose the language of the installer. It asks whether to install for all users or just for you. If you choose <i class="ext">Install for me only</i> you do not need administrator rights
+    and the program goes to <code>%LocalAppData%\Programs\Virtual PacDrive</code>.</li>
+  <li>Tick what you want: a desktop shortcut, and/or <em>start with Windows</em> (in the tray, without a window). You can change this later under <b class="ui">Settings</b>.
+    Leave <i class="ext">Install the USB driver for MSME</i> ticked if you use MSME: Windows asks for administrator permission once.</li>
+  <li>Leave <i class="ext">Launch Virtual PacDrive</i> ticked: the program opens with a welcome card that shows the first steps.</li>
+</ol>
+
+<p><strong>Uninstalling</strong> works like any program, through <i class="ext">Settings &gt; Apps</i> in Windows. Uninstalling also removes the replacement PacDrive DLL from MFME's folder and puts the original back
+(see <a href="#s8">Connecting MFME</a>). The USB driver (<i class="ext">USBip</i>) stays installed, it is a separate program in the same list: remove it there if you do not need it. Your profiles and settings are kept in <code>%AppData%\VirtualPacDrive</code>; delete that folder as well if you want them gone.</p>
+
+<div class="box note">
+<strong>Do you use MFME?</strong> Then close MFME first: a DLL that is in use cannot be put back. If MFME is in a protected folder (such as <code>C:\Program Files</code>) and you installed
+Virtual PacDrive just for yourself, the uninstaller is not allowed to change that folder and the replacement DLL stays there. So use <b class="ui">Remove (restore the original)</b> on the
+<b class="ui">Connections</b> page <em>before</em> you uninstall: Windows then asks for permission. If that still did not work, delete the replacement <code>PacDrive64.dll</code> (and
+<code>PacDrive32.dll</code>) from MFME's folder yourself and, if there is a file <code>PacDrive64.dll.original</code>, give it the name <code>PacDrive64.dll</code> again.
+</div>
+
+<!-- ============================================================== 4 -->
+<h2 id="s4">4. Quick start in five steps</h2>
+
+<figure>
+  <img src="images/welcome-en.png" alt="The Virtual PacDrive window with the welcome card above the 32 keys" width="1320" height="840">
+  <figcaption>The first time: the welcome card (<b class="ui">Got it</b> closes it) above the 32 keys. The default profile is <em>Dutch cabinet (MSME)</em>.</figcaption>
+</figure>
+
+<ol class="steps">
+  <li><strong>Plug in the Stream Deck XL</strong> and close Elgato's Stream Deck program. At the bottom of the window <em>Stream Deck</em> turns green.</li>
+  <li><strong>MSME:</strong> start Virtual PacDrive: it plugs two virtual PacDrives into Windows. MSME finds them by itself and the <em>MSME</em> status turns green.
+    Does MSME not have the key wiring yet? Close MSME, go to <b class="ui">Connections</b> and press <b class="ui">Write wiring to MSME…</b>. See <a href="#s7">Connecting MSME</a>.</li>
+  <li><strong>MFME:</strong> go to <b class="ui">Connections</b>, choose MFME's folder (<b class="ui">Find MFME</b>) and press <b class="ui">Install replacement DLL</b>.
+    Switch PacDrive on in MFME. See <a href="#s8">Connecting MFME</a>.</li>
+  <li><strong>Give the keys their names and colours</strong> on the <b class="ui">Deck</b> page: click a key, choose a ready-made button
+    (HOLD 1, START, HELD, NEEM METER, NEEM CLUB, UITBETALEN, INZET …) or type your own name, and choose the colour. See <a href="#s6">Setting up the keys</a>.</li>
+  <li><strong>Start the machine.</strong> The keys light up with the lamps and pressing a key plays the button. If something goes wrong, see
+    <a href="#s10">Diagnostics</a> and <a href="#s11">When something does not work</a>.</li>
+</ol>
+
+<!-- ============================================================== 5 -->
+<h2 id="s5">5. The window</h2>
+
+<figure>
+  <img src="images/deck-en.png" alt="The Deck page: the keys on the left, the key editor on the right, the status bar at the bottom" width="1320" height="840">
+  <figcaption>The <b class="ui">Deck</b> page. On the left the profile and the 32 keys exactly as the Stream Deck shows them, on the right the editor of the selected key, below the keys the profile settings.</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th>Page</th><th>What it is for</th></tr></thead>
+  <tbody>
+    <tr><td><b class="ui">Deck</b></td><td>The keys and profiles: names, colours, channels, keys. Whatever you change here shows on the Stream Deck straight away.</td></tr>
+    <tr><td><b class="ui">Connections</b></td><td>Plugging virtual PacDrives into Windows for MSME, MFME (replacement PacDrive DLL), and the keyboard settings.</td></tr>
+    <tr><td><b class="ui">Settings</b></td><td>Which Stream Deck, brightness, language, starting with Windows, administrator rights.</td></tr>
+    <tr><td><b class="ui">Diagnostics</b></td><td>See what is happening: the 32 lamps, counters and the log. Tests, and a button that copies everything for an e-mail.</td></tr>
+    <tr><td><b class="ui">Help</b></td><td>This manual (also with <kbd>F1</kbd>) and a short summary.</td></tr>
+  </tbody>
+</table>
+
+<p><strong>The status bar</strong> at the bottom always shows three things: <em>Stream Deck</em>, <em>MSME</em> and <em>MFME</em>, each with a dot and a sentence.
+Green means it works, orange that something is still missing (the sentence says what), red that something is wrong. On the right is the active profile.</p>
+
+<p><strong>The tray.</strong> Virtual PacDrive keeps working when you close the window (you can switch that off under <b class="ui">Settings</b>). The icon by the clock has two choices:
+<b class="ui">Open Virtual PacDrive</b> and <b class="ui">Quit</b>. Only <b class="ui">Quit</b> really stops the program; the keys then go dark.</p>
+
+<!-- ============================================================== 6 -->
+<h2 id="s6">6. Setting up the keys: names, colours, keys</h2>
+
+<p>This is done on the <b class="ui">Deck</b> page, in <b class="ui">Edit</b> mode. Click a key in the grid: the editor on the right shows that key. Every change goes
+straight to the Stream Deck; <b class="ui">Undo</b> (or <kbd>Ctrl</kbd>+<kbd>Z</kbd>) takes back the latest changes.</p>
+
+<figure class="narrow">
+  <img src="images/editor-en.png" alt="The key editor with ready-made buttons, name, colour, brightness and the settings for pressing" width="440" height="1180">
+  <figcaption>The editor of one key (START here): from top to bottom the ready-made buttons, the name, the colour, the brightness, what a press does, the channel and the keyboard key, and the lamp.</figcaption>
+</figure>
+
+<h3 id="s6-1">6.1 Naming a key</h3>
+<p>Select a key. If it is empty (black), click a ready-made button above or <b class="ui">Create key</b>. In <b class="ui">Name on the key</b> you type the name; a
+new line is allowed (<kbd>Enter</kbd>), for example NEEM / METER. Long names shrink by themselves. The name is on the key straight away.</p>
+
+<h3 id="s6-2">6.2 Ready-made buttons</h3>
+<p>At the top of the editor are the usual buttons of a fruit machine. One click sets the <strong>name</strong>, the <strong>colour</strong> and (if the button has one) the
+<strong>keyboard key</strong> of the selected key. You set the channel yourself (see 6.4). The names are the Dutch ones printed on Dutch machines; the second column has the
+English ones.</p>
+
+<table>
+  <thead><tr><th></th><th>Button</th><th>Colour</th><th>Key</th><th></th><th>Button</th><th>Colour</th><th>Key</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#2ECC40"></span></td><td><strong>START</strong></td><td>green</td><td><kbd>Space</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#22D3EE"></span></td><td><strong>COLLECT</strong></td><td>cyan</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FFD21F"></span></td><td><strong>HOLD 1</strong> to <strong>HOLD 4</strong></td><td>yellow</td><td><kbd>1</kbd> to <kbd>4</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#22D3EE"></span></td><td><strong>TAKE WIN</strong></td><td>cyan</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FFD21F"></span></td><td><strong>HOLD</strong></td><td>yellow</td><td>-</td>
+      <td class="swatch"><span class="sw" style="background:#FF5CA8"></span></td><td><strong>GAMBLE</strong></td><td>pink</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FF7A1A"></span></td><td><strong>HELD</strong></td><td>orange</td><td><kbd>H</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#FF3B30"></span></td><td><strong>CANCEL</strong></td><td>red</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#22D3EE"></span></td><td><strong>NEEM METER</strong></td><td>cyan</td><td><kbd>N</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#2D8CFF"></span></td><td><strong>REPEAT</strong></td><td>blue</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#B15CFF"></span></td><td><strong>NEEM CLUB</strong></td><td>purple</td><td><kbd>C</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#FF7A1A"></span></td><td><strong>NUDGE 1</strong> to <strong>NUDGE 4</strong></td><td>orange</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FF3B30"></span></td><td><strong>UITBETALEN</strong></td><td>red</td><td><kbd>U</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#FFD21F"></span></td><td><strong>HOLD / NUDGE</strong></td><td>yellow</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#2D8CFF"></span></td><td><strong>INZET</strong></td><td>blue</td><td><kbd>I</kbd></td>
+      <td class="swatch"><span class="sw" style="background:#A3E635"></span></td><td><strong>SKILL STOP</strong></td><td>lime</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FF5CA8"></span></td><td><strong>RISICO</strong></td><td>pink</td><td>-</td>
+      <td class="swatch"><span class="sw" style="background:#F2F2F2"></span></td><td><strong>SERVICE</strong></td><td>white</td><td>-</td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#A3E635"></span></td><td><strong>WISSEL</strong></td><td>lime</td><td>-</td>
+      <td></td><td></td><td></td><td></td>
+    </tr>
+    <tr>
+      <td class="swatch"><span class="sw" style="background:#FF3B30"></span></td><td><strong>STOP</strong></td><td>red</td><td>-</td>
+      <td></td><td></td><td></td><td></td>
+    </tr>
+  </tbody>
+</table>
+<p>The keys (<kbd>Space</kbd>, <kbd>1</kbd>-<kbd>4</kbd>, <kbd>H</kbd> ...) are the usual ones of a Dutch cabinet in MSME. If your cabinet or layout uses other keys, change them (see 6.4).
+A name that is not in the list, you simply type yourself.</p>
+
+<h3 id="s6-3">6.3 Colours</h3>
+<ul>
+  <li><b class="ui">Colour when the lamp is on</b>: choose one of the eleven colours of real buttons, type a colour code (<code>#RRGGBB</code>, for example <code>#2ECC40</code>) or use the eyedropper.</li>
+  <li><b class="ui">Pick from screen</b> - the eyedropper. This gets you exactly the colour of the layout:
+    <ol>
+      <li>Open the machine's layout in MSME or MFME and let the lamp burn (you want the colour of a lit lamp).</li>
+      <li>In Virtual PacDrive press <b class="ui">Pick from screen</b>. The Virtual PacDrive window simply stays where it is.</li>
+      <li>Move the mouse over the colour you want (<em>do not click</em>) and press <kbd>Enter</kbd>. The colour is taken over. <kbd>Esc</kbd> cancels.</li>
+    </ol></li>
+  <li><b class="ui">Colours already used in this profile</b>: one click gives this key exactly the same colour as another key. That keeps all HOLD keys identical.</li>
+  <li><b class="ui">Brightness when the lamp is off</b>: how dark the key is while the lamp is off (20% by default). Lower = darker.</li>
+  <li><b class="ui">Text colour</b>: normally automatically black or white, depending on the colour. Type a colour code to force one; <b class="ui">Automatic</b> puts it back.</li>
+  <li><b class="ui">Show lit</b> (above the grid): all keys burn for a moment, on the Stream Deck too, so you can judge the colours. Another click puts it back.</li>
+</ul>
+
+<figure class="deckpic">
+  <img src="images/deck-physical-en.png" alt="The 32 keys of the Stream Deck XL with HOLD 1, HOLD 3 and START lit" width="910" height="470">
+  <figcaption>This is what the Stream Deck looks like while the machine lights HOLD 1, HOLD 3 and START: the rest is dimmed, empty keys stay black.</figcaption>
+</figure>
+
+<h3 id="s6-4">6.4 What a key does</h3>
+
+<p>Under <b class="ui">Pressing the key</b> you choose what happens when you press the key:</p>
+<table>
+  <thead><tr><th>When pressed</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><b class="ui">Follow the profile (button or key)</b></td><td>Normal. In an MSME profile the key presses the panel button of its channel; in a keyboard profile it types the keyboard key.</td></tr>
+    <tr><td><b class="ui">Nothing (lamp only)</b></td><td>The key only shows its lamp; pressing it does nothing.</td></tr>
+    <tr><td><b class="ui">Always type the keyboard key</b></td><td>Types the keyboard key, whatever the profile says.</td></tr>
+    <tr><td><b class="ui">Always press the MSME panel button</b></td><td>Sends the panel button of the channel to MSME, whatever the profile says.</td></tr>
+    <tr><td><b class="ui">Next profile</b> / <b class="ui">Previous profile</b></td><td>Switches the whole deck to the next or previous profile (in alphabetical order).</td></tr>
+    <tr><td><b class="ui">Go to a profile…</b></td><td>Switches to the profile you choose.</td></tr>
+    <tr><td><b class="ui">Brighter</b> / <b class="ui">Dimmer</b></td><td>Makes the whole deck 10% brighter or dimmer.</td></tr>
+    <tr><td><b class="ui">Lamp test</b></td><td>Lights all keys, then runs a light along them.</td></tr>
+  </tbody>
+</table>
+
+<p>For the normal buttons you then find four more settings:</p>
+<ul>
+  <li><b class="ui">Channel (MSME panel button and lamp / PacDrive output)</b>: the channel 0-31 of this key. Under the box it says what that means, for example
+    <em>MSME: channel 12. MFME: PacDrive 1, output 12</em>. Channels 0-15 are PacDrive 1, channels 16-31 PacDrive 2. MFME itself sometimes counts from 1: then the number you see in MFME is one higher.</li>
+  <li><b class="ui">Keyboard key</b>: click in the box and press the key you want (with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Shift</kbd> if needed). <b class="ui">Clear</b> empties the box.
+    MSME does not accept F keys, <kbd>Esc</kbd> or <kbd>Enter</kbd> as a cabinet key; if you choose one the program warns you.</li>
+  <li><b class="ui">How long the button is held</b>: <em>Hold</em> (down while you hold the key, like a real button), <em>Short tap</em> (one short press, however long you hold; you set the length)
+    or <em>Toggle</em> (the first press holds it down, the next lets go).</li>
+  <li>Under <b class="ui">Lamp</b>: <b class="ui">Follows the machine</b> (normal), <b class="ui">Always lit</b>, <b class="ui">Never lit</b>, and <b class="ui">Reverse (lit while the machine's lamp is off)</b>.</li>
+</ul>
+<p>At the bottom: <b class="ui">Test press</b> presses the key once as if you had tapped it, and with the arrows after <b class="ui">Move key:</b> you slide the key across the grid.
+At the top of the editor you copy a key (<b class="ui">Copy</b>, <b class="ui">Paste</b>) or empty it (<b class="ui">Clear</b>).</p>
+
+<h3 id="s6-5">6.5 Profiles: one per machine</h3>
+<p>A <em>profile</em> is the whole layout of the 32 keys with all names, colours and channels. Make one per machine or per cabinet; switch quickly with the list at the top.
+On the first start the program makes three: <em>Dutch cabinet (MSME)</em> (the active one), <em>Dutch cabinet (MFME keyboard)</em> and <em>Wiring test (32 channels)</em>.
+If MSME already had wiring for a real PacDrive there is also a profile <em>My cabinet (from MSME wiring)</em> and that one is the active profile.</p>
+<ul>
+  <li><b class="ui">New…</b> starts from a template: <em>Dutch cabinet - MSME</em> (the buttons drive MSME), <em>Dutch cabinet - keyboard (MFME)</em> (the same buttons, but typing),
+    <em>Wiring test - 32 channels</em> (every key gets its channel number: handy for checking lamps and wiring) and <em>Empty</em>.</li>
+  <li><b class="ui">Duplicate</b>, <b class="ui">Rename</b> and <b class="ui">Delete</b> do what they say (there is always at least one profile).</li>
+  <li><b class="ui">Import…</b> and <b class="ui">Export…</b> read and write a profile as a file (<code>.json</code>): that is how you take a profile to another PC or share it.</li>
+  <li><b class="ui">Profile settings</b> below the grid: <b class="ui">Name</b>, <b class="ui">Keys go to</b> (<em>MSME (PacDrive keys)</em> or <em>The keyboard (MFME and others)</em>) and a <b class="ui">Description</b> for yourself.</li>
+</ul>
+
+<h4>The right profile automatically</h4>
+<p>Under <b class="ui">Switch to this profile when this program is active</b> enter the name of the program (for example <code>MFME</code>), and optionally under <b class="ui">…and its window title contains</b> part of the window title (for example the name of the machine,
+<code>Jokers</code>). As soon as that window comes to the front the deck switches to that profile. Separate several names with <code>;</code>. If both fields are filled in, both must match.
+Also switch on <b class="ui">Switch profile by the active window</b> under <b class="ui">Settings</b>.</p>
+
+<p>The default profile has four helper keys at the bottom right: <strong>VORIG PROFIEL</strong> (previous profile), <strong>VOLGEND PROFIEL</strong> (next profile), <strong>LICHT -</strong> and <strong>LICHT +</strong> (brightness of the whole Stream Deck).</p>
+
+<h4>Trying it without a Stream Deck: <b class="ui">Play</b></h4>
+<p>In <b class="ui">Play</b> mode a click on a key in the window works like a press on the Stream Deck. Keyboard keys are only typed while MFME or MSME is the active window
+(see <a href="#s8">Connecting MFME</a>), so use the real deck for those.</p>
+
+<!-- ============================================================== 7 -->
+<h2 id="s7">7. Connecting MSME</h2>
+
+<p>MSME looks for PacDrive boards on USB. Virtual PacDrive therefore plugs <strong>two virtual PacDrive boards</strong> into Windows (manufacturer Ultimarc, product number <code>D209:1500</code>, like the real ones).
+MSME finds them in the same way as real ones and writes its lamps to them; Virtual PacDrive shows those lamps on the Stream Deck. The buttons go the other way round: pressing a key types the keyboard key that MSME has wired to that output.
+Nothing in MSME is changed, and the order of starting does not matter. Everything stays on this PC.</p>
+
+<p>For this Windows needs a small driver (<i class="ext">usbip-win2</i>, a signed driver under the BSD-2 licence) that turns the virtual boards into real USB devices. You install it once.</p>
+
+<figure>
+  <img src="images/connections-en.png" alt="The Connections page with the sections MSME, MFME and Keyboard" width="1320" height="1530">
+  <figcaption>The <b class="ui">Connections</b> page: the three statuses at the top, then MSME (virtual PacDrives and key wiring), MFME (replacement DLL) and the keyboard.</figcaption>
+</figure>
+
+<h3 id="s7-1">7.1 Connecting</h3>
+<ol class="steps">
+  <li>Open the <b class="ui">Connections</b> page. If it says <q class="msg">The USB driver (usbip-win2) is not installed…</q>, press <b class="ui">Install USB driver…</b> and allow it in the window Windows shows.
+    (The installer of Virtual PacDrive normally already did this.)</li>
+  <li>Leave <b class="ui">Plug in virtual PacDrives for MSME</b> on. Under <b class="ui">Number of virtual PacDrives (MSME and MFME)</b> two is right for the Stream Deck XL (2 × 16 = 32 keys).</li>
+  <li><b class="ui">Serial numbers</b>: MSME recognises a PacDrive by its serial number and writes it in its wiring as <code>PacDrive:3</code>. The virtual boards get the numbers <code>3,4</code>. If your wiring in MSME
+    already uses a PacDrive with another number, enter that number here (for example <code>7,8</code>), so the wiring is used as it is.</li>
+  <li>The blue block shows the boards: <q class="msg">PacDrive:3 (plugged in, waiting for MSME)</q>, and <q class="msg">in use: … lamp messages from MSME</q> as soon as MSME switches a lamp on.
+    <b class="ui">Plug in now</b> tries again right away, <b class="ui">Unplug</b> removes the boards for MSME (it sees them disappear, as when you pull a cable).</li>
+  <li>Start MSME. In MSME under <i class="ext">Configuration &gt; PacDrive Outputs</i> the boards are there. The order of starting does not matter: MSME looks for new PacDrives when it starts.</li>
+</ol>
+
+<div class="box note">
+  <span class="title">Why a driver?</span>
+  A PacDrive is a USB device, and MSME can only find USB devices that Windows knows. The driver lets Virtual PacDrive offer a virtual USB device to Windows over a connection that never leaves this PC
+  (<code>127.0.0.1</code>, port 3240). Attaching and removing the boards needs no administrator rights; only installing the driver does, once.
+</div>
+
+<h3 id="s7-2">7.2 Key wiring: which key belongs to which output</h3>
+<p>MSME presses a button by pressing the keyboard key that belongs to the output. That output → key link is called the <em>wiring</em> and lives in a file of MSME.
+<strong>If MSME already has the wiring of your cabinet</strong> (for a real PacDrive with the same serial number, <code>PacDrive:3</code> for example) you do not need to do anything:
+press <b class="ui">Make a profile from MSME's key wiring</b>. That makes a profile with the same channels and keys and gives every key the name that normally goes with it
+(<kbd>Space</kbd> = START, <kbd>1</kbd> = HOLD 1 ...). After that you only adjust the colours.</p>
+<p>Otherwise Virtual PacDrive can write the wiring for you, from the keys of the active profile:</p>
+<ol class="steps">
+  <li><strong>Close MSME.</strong> It reads the file when it starts; the page warns you (<q class="msg">MSME is running right now. Close it before writing the wiring…</q>) if it is still running.</li>
+  <li>Choose the profile you want to use, for example <em>Dutch cabinet (MSME)</em>.</li>
+  <li>Open <b class="ui">Connections</b> and press <b class="ui">Write wiring to MSME…</b>. The program shows which keys it will write for which boards and asks you to confirm.
+    Channels 0-15 go to the first board, channels 16-31 to the second.</li>
+  <li>Start MSME. The boards are now in MSME under <i class="ext">PacDrive Outputs</i> with all outputs and keys filled in.</li>
+</ol>
+<div class="box tip">
+  <span class="title">Nothing is lost</span>
+  A backup is made first: <code>PacDriveMapping.json.vpd-backup</code> (every time) and, the very first time, <code>PacDriveMapping.json.vpd-original</code>.
+  Only the wiring of these boards is replaced; the wiring of other devices stays as it was. Keys MSME cannot use (F keys, <kbd>Esc</kbd>, <kbd>Enter</kbd>, and keys with <kbd>Ctrl</kbd>/<kbd>Alt</kbd>/<kbd>Shift</kbd>)
+  are skipped and named.
+</div>
+
+<h4>Optional: the controller panel of MSME</h4>
+<p>A few MSME builds have <i class="ext">Settings &gt; Controller panel</i>. If yours does, Virtual PacDrive can connect to it as well (<b class="ui">Optional: also connect to MSME's controller panel</b>, at the bottom of the MSME section;
+port and key are taken from MSME's settings). Most MSME versions do not have it and do not need it: the USB route above works with every MSME.</p>
+
+<h3 id="s7-3">7.3 The Dutch cabinet</h3>
+<p>The profile <em>Dutch cabinet (MSME)</em> uses the channels a real PacDrive cabinet usually has in MSME, so a machine that is already set up that way keeps working:</p>
+<table>
+  <thead><tr><th>Key</th><th>Channel</th><th>Key in MSME / keyboard</th></tr></thead>
+  <tbody>
+    <tr><td>START</td><td>0</td><td><kbd>Space</kbd></td></tr>
+    <tr><td>HOLD 1 / 2 / 3 / 4</td><td>3 / 4 / 5 / 6</td><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd></td></tr>
+    <tr><td>HELD</td><td>7</td><td><kbd>H</kbd></td></tr>
+    <tr><td>INZET</td><td>11</td><td><kbd>I</kbd></td></tr>
+    <tr><td>NEEM METER</td><td>12</td><td><kbd>N</kbd></td></tr>
+    <tr><td>NEEM CLUB</td><td>13</td><td><kbd>C</kbd></td></tr>
+    <tr><td>UITBETALEN</td><td>14</td><td><kbd>U</kbd></td></tr>
+  </tbody>
+</table>
+<p>If your cabinet has more buttons (for example WISSEL, RISICO and STOP), make them with a ready-made button, give them a channel and a key, and write the wiring again.</p>
+
+<div class="box note">
+  <span class="title">Colours and names from the layout</span>
+  MSME's protocol only tells Virtual PacDrive <em>which lamps are on</em>, not which colour or name the button has in the layout. So you choose those yourself, once per machine
+  (<a href="#s6-3">6.3</a>): with the eyedropper you copy the colour straight from the layout.
+</div>
+
+<!-- ============================================================== 8 -->
+<h2 id="s8">8. Connecting MFME</h2>
+
+<p>MFME talks to a PacDrive through a DLL (<code>PacDrive64.dll</code> for 64-bit MFME, <code>PacDrive32.dll</code> for 32-bit) that sits next to <code>MFME.exe</code>. Virtual PacDrive puts a <strong>replacement DLL</strong>
+in that place: MFME believes it has PacDrives and its lamps go to Virtual PacDrive, which lights the keys. <strong>MFME's buttons</strong> come in through the keyboard: pressing a key types the key you have set.</p>
+
+<h3 id="s8-1">8.1 Installing the replacement DLL</h3>
+<ol class="steps">
+  <li><strong>Close MFME</strong> if it is running.</li>
+  <li>Open <b class="ui">Connections</b> and find the block <em>MFME (replacement PacDrive DLL)</em>. Press <b class="ui">Find MFME</b>: the program looks in the usual places. If it finds nothing, or you want another copy,
+    choose the folder with <b class="ui">Browse…</b> (the folder where the MFME program is).</li>
+  <li>Press <b class="ui">Install replacement DLL</b>. The box below it shows what is there for each file, for example <q class="msg">PacDrive64.dll (64-bit): Virtual PacDrive replacement installed</q>.
+    Both DLLs (64-bit and 32-bit) are placed, so it does not matter which MFME you start.
+    If MFME is in a protected folder (such as <i class="ext">Program Files</i>), Windows asks once for permission for this step.</li>
+  <li>An <strong>original</strong> PacDrive DLL in that folder is not lost: it is kept as <code>PacDrive64.dll.original</code> and put back with <b class="ui">Remove (restore the original)</b>.</li>
+  <li><strong>Switch PacDrive on in MFME.</strong> Where that is in MFME differs per version (look in MFME's options for PacDrive or for the panel's outputs/lamps). If MFME numbers its outputs,
+    MFME itself decides which lamp goes to which output; the keys follow those numbers (see 6.4).</li>
+  <li><strong>Start MFME.</strong> On the <b class="ui">Connections</b> page the line below the buttons changes from <q class="msg">No program is using the PacDrive DLL yet…</q> to, for example,
+    <q class="msg">MFME64 (process 4812) is using the PacDrive DLL: 2 PacDrive(s) announced.</q> The status bar then shows a green dot at <em>MFME</em>. That is how you know MFME uses the replacement.</li>
+</ol>
+
+<div class="box tip">
+  <span class="title">Test first without MFME</span>
+  On the <b class="ui">Diagnostics</b> page the <b class="ui">Pretend MFME</b> button runs a light along both virtual PacDrives, through the same path MFME uses. If the keys light up one by one,
+  the road from the PacDrive DLL to the Stream Deck works. If it is still wrong in MFME after that, the cause is the setting in MFME.
+</div>
+
+<h3 id="s8-2">8.2 The number of PacDrives</h3>
+<p>By default two PacDrives are announced (<b class="ui">Number of virtual PacDrives (MSME and MFME)</b> on the <b class="ui">Connections</b> page, in the MSME block): 2 × 16 = 32 outputs, a Stream Deck XL. You can change the number; MFME reads it at start-up, so restart MFME afterwards.
+The number is stored in <code>shim.ini</code> in the data folder.</p>
+
+<h3 id="s8-3">8.3 The buttons: typing keys</h3>
+<p>MFME reads its buttons from the keyboard. So use the profile <em>Dutch cabinet - keyboard (MFME)</em> (<b class="ui">New…</b>), or set <b class="ui">Keys go to</b> to <em>The keyboard (MFME and others)</em> on an existing profile.
+Every key then types the keyboard key you gave it under <b class="ui">Keyboard key</b>.
+Give each key the same key MFME uses for that button. The template takes over MSME's keys (<kbd>Space</kbd> for START, <kbd>1</kbd>-<kbd>4</kbd> for HOLD, <kbd>H</kbd> for HELD and so on);
+if MFME uses another key for a button, change it.</p>
+
+<p>On the <b class="ui">Connections</b> page, block <em>Keyboard</em>, you decide when typing is allowed:</p>
+<ul>
+  <li><b class="ui">Only type while one of these programs is the active window</b> (on): keys are only typed when the window in front belongs to one of the names under <b class="ui">Programs / window names</b>
+    (<code>mfme;msme</code> by default). That way a <kbd>Space</kbd> never ends up in your e-mail by accident.</li>
+  <li><b class="ui">Type the key instead while MSME's controller panel is not connected</b> (on): MSME reads its buttons from the keyboard, so this must stay on; only if you use the optional controller panel of MSME do buttons go over that link while it is up.</li>
+  <li>At the bottom it says <em>Active window now</em>: handy to see which name to put in the list.</li>
+</ul>
+
+<div class="box warn">
+  <span class="title">Does MFME (or MSME) run as administrator?</span>
+  Windows does not let a normal program type into a window that runs as administrator. The <b class="ui">Connections</b> page then shows a message that the program in front runs as administrator.
+  Start Virtual PacDrive as administrator too: <b class="ui">Settings</b> &gt; <b class="ui">Restart as administrator</b>. If the emulator runs normally you do not have to do this.
+</div>
+
+<h3 id="s8-4">8.4 Removing it again</h3>
+<p><b class="ui">Remove (restore the original)</b> takes the replacement DLLs out of MFME's folder and puts the originals back (if there were any). That also happens automatically when you uninstall Virtual PacDrive, but only if MFME is closed then and the folder is not protected (see <a href="#s3">3. Installing</a>).</p>
+
+<!-- ============================================================== 9 -->
+<h2 id="s9">9. Settings</h2>
+
+<figure>
+  <img src="images/settings-en.png" alt="The Settings page" width="1320" height="1060">
+  <figcaption>The <b class="ui">Settings</b> page. The path at the bottom is a test folder in this example; on your PC it reads <code>%AppData%\VirtualPacDrive</code>.</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><em>Stream Deck</em> (list) and <b class="ui">Look again</b></td><td>Which Stream Deck is used when more than one is plugged in. <em>Automatic</em> takes the biggest one. After plugging in another: <b class="ui">Look again</b>.</td></tr>
+    <tr><td><b class="ui">Brightness</b></td><td>Brightness of the whole Stream Deck (also with the LICHT - and LICHT + keys).</td></tr>
+    <tr><td><b class="ui">Show the channel number on every key</b></td><td>Puts the channel number small on every key: handy to check which key has which channel. Switch it off for a clean deck.</td></tr>
+    <tr><td><b class="ui">Switch profile by the active window</b></td><td>See <a href="#s6-5">6.5</a>.</td></tr>
+    <tr><td><b class="ui">Language</b></td><td><em>Automatic (from your Windows languages)</em>, Dutch or English. Automatic picks Dutch when Windows shows Dutch or when Dutch is one of the languages in your Windows language settings, and English otherwise. Changes at once.</td></tr>
+    <tr><td><b class="ui">Start with Windows</b></td><td>Starts Virtual PacDrive when you log in. This sets one value in your own user's registry (no administrator rights needed).</td></tr>
+    <tr><td><b class="ui">Start in the tray (without the window)</b></td><td>The program starts invisibly by the clock; the keys work straight away.</td></tr>
+    <tr><td><b class="ui">The close button hides the window in the tray</b></td><td>The deck keeps working when you close the window. Switch it off if the close button should quit the program.</td></tr>
+    <tr><td><b class="ui">Restart as administrator</b></td><td>Only needed when an emulator runs as administrator (see <a href="#s8-3">8.3</a>). Windows asks for permission.</td></tr>
+    <tr><td><b class="ui">Open data folder</b>, <b class="ui">Open profiles folder</b></td><td>Opens the folder with settings, profiles and the log in Explorer.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================== 10 -->
+<h2 id="s10">10. Diagnostics</h2>
+
+<figure>
+  <img src="images/diagnostics-en.png" alt="The Diagnostics page with the 32 lamps and the log" width="1320" height="840">
+  <figcaption>The <b class="ui">Diagnostics</b> page: the 32 virtual outputs (channels 0, 3, 5, 12 and 19 are lit), the counters and the log.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>The 32 lamps</strong> show what MSME and MFME switch on: amber for PacDrive 1 (channels 0-15), cyan for PacDrive 2 (16-31). A lamp lights here even when no key uses that channel.
+    If something is lit here and the key is not, that key has another channel.</li>
+  <li><strong>The counters</strong> (<em>Buttons sent to the MSME panel</em>, <em>keys typed</em>, <em>presses not sent</em>, <em>last message</em>) go up when you press; that is how you see whether a press arrives.</li>
+  <li><b class="ui">Lamp test</b> lights all keys and runs a light along them. If this works, the Stream Deck works.</li>
+  <li><b class="ui">Pretend MFME</b>: see <a href="#s8-1">8.1</a>. It cannot run while a real program is using the PacDrive DLL.</li>
+  <li><b class="ui">Copy diagnostics</b> puts everything that matters on the clipboard (versions, settings, status, log), ready to paste in an e-mail. The MSME key is never included.</li>
+  <li><b class="ui">Open log folder</b> and the <b class="ui">Log</b> itself: everything the program did, with times.</li>
+</ul>
+
+<!-- ============================================================== 11 -->
+<h2 id="s11">11. When something does not work</h2>
+
+<p>Always start with the <strong>status bar</strong> at the bottom and the <b class="ui">Connections</b> page: they usually say in plain words what is missing.</p>
+
+<table>
+  <thead><tr><th>What you see</th><th>Cause and remedy</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Stream Deck: <q class="msg">not found - plug it in and close Elgato's program</q></td>
+      <td>The Stream Deck is not seen. Check the USB cable (straight into the PC, not through a hub that does not give enough power), close Elgato's program, and press <b class="ui">Look again</b> under <b class="ui">Settings</b>.</td>
+    </tr>
+    <tr>
+      <td>Stream Deck: <q class="msg">Elgato's Stream Deck program is running…</q>, or the keys flicker / show other pictures</td>
+      <td>Elgato's program also writes to the keys. Close it (from the tray too).</td>
+    </tr>
+    <tr>
+      <td>MSME: <q class="msg">USB driver (usbip-win2) not installed</q></td>
+      <td>Press <b class="ui">Install USB driver…</b> on the <b class="ui">Connections</b> page and allow it. If the installer of Virtual PacDrive was run without the driver, this is the way to add it afterwards.</td>
+    </tr>
+    <tr>
+      <td>MSME: <q class="msg">plugging in the virtual PacDrives …</q> and it stays that way</td>
+      <td>The boards are not attached to Windows. Press <b class="ui">Plug in now</b>; the blue block names the problem. Is something else using port 3240 (a second Virtual PacDrive)? Then close that one or change the port in <code>config.json</code> (<code>UsbPort</code>).
+        <b class="ui">Diagnostics</b> &gt; <b class="ui">Copy diagnostics</b> shows the details.</td>
+    </tr>
+    <tr>
+      <td>The boards are plugged in, but MSME shows no PacDrive</td>
+      <td>Restart MSME (it looks for PacDrives when it starts). Does MSME show a board but not the one from your wiring? Then the serial number is different: look at the name in MSME's wiring (<code>PacDrive:…</code>) and enter that number under <b class="ui">Serial numbers</b>.</td>
+    </tr>
+    <tr>
+      <td>The lamps work, but a press does nothing in MSME</td>
+      <td>MSME does not know which key belongs to the output: write the wiring (<a href="#s7-2">7.2</a>) with MSME closed and start MSME again. Check that the key has a channel and a keyboard key, and that MSME is the active window (<b class="ui">Programs / window names</b>
+        on the <b class="ui">Connections</b> page). If MSME runs as administrator, Virtual PacDrive must too (<a href="#s8-3">8.3</a>).</td>
+    </tr>
+    <tr>
+      <td>The right lamp burns in MSME, but the wrong key lights</td>
+      <td>The key has another channel. Under <b class="ui">Settings</b> switch on <b class="ui">Show the channel number on every key</b>, or use the profile <em>Wiring test - 32 channels</em>. <b class="ui">Diagnostics</b> shows which channel is lit.</td>
+    </tr>
+    <tr>
+      <td>MFME: <q class="msg">replacement DLL not in MFME's folder yet</q></td>
+      <td>Install it (<a href="#s8-1">8.1</a>). Check that it is the folder where the MFME program is, and that you are not starting another copy of MFME.</td>
+    </tr>
+    <tr>
+      <td>MFME is running, but the line stays <q class="msg">No program is using the PacDrive DLL yet</q></td>
+      <td>Restart MFME (it loads the DLL at start-up). Check that PacDrive is switched on in MFME and that you start the MFME from the chosen folder. Test the path with <b class="ui">Pretend MFME</b>.</td>
+    </tr>
+    <tr>
+      <td>MFME's lamps are one key off</td>
+      <td>MFME sometimes counts outputs from 1, Virtual PacDrive from 0. Give the keys the channel that is one lower or higher (the editor shows it under the <em>Channel</em> box).</td>
+    </tr>
+    <tr>
+      <td>A key does nothing in MFME</td>
+      <td>MFME must be the active window (click in it). Is its name in <b class="ui">Programs / window names</b>? If MFME runs as administrator Virtual PacDrive must too (<a href="#s8-3">8.3</a>). Check that the key types the same keyboard key MFME expects for that button.</td>
+    </tr>
+    <tr>
+      <td>The colours on the keys differ from the layout</td>
+      <td>Take the colour with the eyedropper (<b class="ui">Pick from screen</b>) from the lit lamp in the layout, and adjust <b class="ui">Brightness when the lamp is off</b>. A Stream Deck does not show colours exactly like your monitor.</td>
+    </tr>
+    <tr>
+      <td>After Windows starts there is no window</td>
+      <td>That is how it is set (<b class="ui">Start in the tray (without the window)</b>). Open it from the icon by the clock: <b class="ui">Open Virtual PacDrive</b>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Still stuck? Open <b class="ui">Diagnostics</b>, press <b class="ui">Copy diagnostics</b> and paste the result in an e-mail: that almost always shows what is going on.</p>
+
+<!-- ============================================================== 12 -->
+<h2 id="s12">12. Files, command line and privacy</h2>
+
+<h3>What is where</h3>
+<table>
+  <thead><tr><th>What</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td>The program</td><td><code>%LocalAppData%\Programs\Virtual PacDrive</code> (or <code>C:\Program Files\Virtual PacDrive</code> when installed for all users)</td></tr>
+    <tr><td>Settings</td><td><code>%AppData%\VirtualPacDrive\config.json</code></td></tr>
+    <tr><td>Profiles (one file per profile)</td><td><code>%AppData%\VirtualPacDrive\profiles\</code></td></tr>
+    <tr><td>Log</td><td><code>%AppData%\VirtualPacDrive\logs\virtualpacdrive.log</code></td></tr>
+    <tr><td>Number of virtual PacDrives (read by the DLL)</td><td><code>%AppData%\VirtualPacDrive\shim.ini</code></td></tr>
+    <tr><td>The replacement DLLs (source)</td><td><code>…\Virtual PacDrive\shim\x64\PacDrive64.dll</code> and <code>…\shim\x86\PacDrive32.dll</code></td></tr>
+    <tr><td>MSME's wiring</td><td><code>%LocalAppData%\MSME\PacDriveMapping.json</code> (with backups <code>.vpd-backup</code> and <code>.vpd-original</code>; only written when you press <b class="ui">Write wiring to MSME…</b>)</td></tr>
+    <tr><td>The USB driver (usbip-win2)</td><td><code>C:\Program Files\USBip</code> (its own entry in <i class="ext">Settings &gt; Apps</i>)</td></tr>
+  </tbody>
+</table>
+
+<h3>Command line</h3>
+<p>For installers and scripts (the exit code is 0 when it worked; the outcome is in the log):</p>
+<table>
+  <thead><tr><th>Command</th><th>Does</th></tr></thead>
+  <tbody>
+    <tr><td><code>VirtualPacDrive.exe --minimized</code></td><td>Starts in the tray, without a window.</td></tr>
+    <tr><td><code>VirtualPacDrive.exe --install-shim "C:\path\to\MFME"</code></td><td>Puts the replacement DLLs in that folder (without a window).</td></tr>
+    <tr><td><code>VirtualPacDrive.exe --uninstall-shim "C:\path\to\MFME"</code></td><td>Removes them and puts the originals back.</td></tr>
+    <tr><td><code>VirtualPacDrive.exe --uninstall-configured-shim</code></td><td>The same for the MFME folder set in the program (used by the uninstaller).</td></tr>
+    <tr><td><code>VirtualPacDrive.exe --install-usbip-driver</code></td><td>Installs the USB driver that comes with the program (needs administrator rights; used by the installer and the button).</td></tr>
+  </tbody>
+</table>
+
+<h3>Privacy</h3>
+<p>Virtual PacDrive only talks on this PC: to MSME through a virtual USB connection on <code>127.0.0.1</code> (port 3240, not reachable from other PCs) and to the Stream Deck over USB. It sends nothing to the internet and looks nothing up.
+There is no account and there are no usage statistics. It does not change anything in MSME, except the wiring file when you ask it to (with a backup).</p>
+
+<!-- ============================================================== 13 -->
+<h2 id="s13">13. Limitations</h2>
+
+<ul>
+  <li><strong>Colours and names</strong> do not come from the emulator (the PacDrive protocol only knows on and off); you choose them yourself, per machine. The eyedropper makes that quick.</li>
+  <li><strong>MSME</strong> needs the USB driver (installing it asks for administrator permission once). The buttons are keyboard keys: MSME does not accept F keys, <kbd>Esc</kbd> or <kbd>Enter</kbd> as a cabinet key. Windows may show a PacDrive-like device
+    in <i class="ext">Device Manager</i> while Virtual PacDrive runs; it disappears when the program closes.</li>
+  <li><strong>MFME</strong>: the lamps come through the replacement DLL, the buttons through the keyboard. What MFME offers under <i class="ext">PacDrive</i> and how it numbers its lamps is up to MFME.</li>
+  <li>Keys are only typed into the active window of a program in the list (MFME and MSME by default) and not into a program that runs as administrator, unless Virtual PacDrive does too.</li>
+  <li>Built for the <strong>Stream Deck XL</strong> (8 × 4). Virtual PacDrive is not affiliated with Ultimarc, Elgato, MSME or MFME.</li>
+</ul>
+
+</main>
+
+<footer>
+  Created by Claude (Anthropic) and demofilm.nl · free to use · developed for MSME and fruitemu.nl.<br>
+  Virtual PacDrive 1.1 · manual. Built with Avalonia, SkiaSharp and StreamDeckSharp. The replacement DLL has the same function names as the Ultimarc PacDrive SDK.
+</footer>
+
+</body>
+</html>

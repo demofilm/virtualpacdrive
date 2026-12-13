@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             x:Class="VirtualPacDrive.UI.Views.HelpView"
+             x:DataType="vm:HelpViewModel">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="24,18,24,24" Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="{loc:T help.title}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T help.manual}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.manual.text}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="{loc:T help.manual.nl}" Command="{Binding OpenManualCommand}" CommandParameter="nl" />
+            <Button Content="{loc:T help.manual.en}" Command="{Binding OpenManualCommand}" CommandParameter="en" />
+          </StackPanel>
+          <TextBlock Classes="muted" FontSize="11" Text="{loc:T help.manual.f1}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T help.quick.title}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.quick.1}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.quick.2}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.quick.3}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.quick.4}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.quick.5}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T help.about.title}" />
+          <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T help.about.text}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T help.about.credits}" />
+          <TextBlock TextWrapping="Wrap" Text="{loc:T help.about.made}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VirtualPacDrive.UI.ViewModels"
+             xmlns:loc="clr-namespace:VirtualPacDrive.UI.Localization"
+             xmlns:v="clr-namespace:VirtualPacDrive.UI.Views"
+             x:Class="VirtualPacDrive.UI.Views.DeckView"
+             x:DataType="vm:DeckViewModel">
+
+  <Grid RowDefinitions="Auto,*" Margin="22,16,20,12">
+
+    <!-- profile bar -->
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <TextBlock Text="{loc:T deck.profile}" VerticalAlignment="Center" Classes="muted" Margin="0,0,4,0" />
+      <ComboBox Width="280" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding SelectedProfileName}" />
+
+      <Button x:Name="NewButton" Content="{loc:T deck.new}">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedLeft">
+            <ItemsControl ItemsSource="{Binding Templates}" MinWidth="360">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TemplateItem">
+                  <Button Command="{Binding Create}" Click="OnTemplateClick" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="12,8">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Description}" Classes="muted" FontSize="11" TextWrapping="Wrap" MaxWidth="340" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Content="{loc:T deck.duplicate}" Command="{Binding DuplicateCommand}" />
+      <Button Content="{loc:T deck.rename}" Command="{Binding RenameCommand}" />
+      <Button Content="{loc:T deck.delete}" Command="{Binding DeleteCommand}" Classes="danger" />
+      <Button Content="{loc:T deck.import}" Command="{Binding ImportCommand}" />
+      <Button Content="{loc:T deck.export}" Command="{Binding ExportCommand}" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+
+      <!-- the deck and the profile settings -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
+        <StackPanel Spacing="10" Margin="0,0,8,0">
+
+          <Border Classes="card" IsVisible="{Binding ShowWelcome}" Background="#1C2A3A" BorderBrush="#2E4A6B">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{loc:T welcome.title}" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="{loc:T welcome.step1}" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:T welcome.step2}" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:T welcome.step3}" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:T welcome.step4}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="{loc:T welcome.dismiss}" Command="{Binding DismissWelcomeCommand}"
+                      VerticalAlignment="Top" Margin="12,0,0,0" />
+            </Grid>
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <RadioButton Classes="seg" GroupName="mode" IsChecked="{Binding EditMode}" Content="{loc:T deck.mode.edit}" />
+            <RadioButton Classes="seg" GroupName="mode" IsChecked="{Binding PlayMode}" Content="{loc:T deck.mode.play}" />
+            <ToggleButton IsChecked="{Binding ShowLit}" Content="{loc:T deck.showlit}" IsVisible="{Binding EditMode}"
+                          ToolTip.Tip="{loc:T deck.showlit.tip}" />
+            <Button Content="{loc:T deck.undo}" Command="{Binding UndoCommand}" IsVisible="{Binding EditMode}" />
+          </StackPanel>
+          <TextBlock Text="{Binding ModeHint}" Classes="muted" TextWrapping="Wrap" />
+
+          <!-- The 8 x 4 keys at full size; a narrow window scales the whole thing down, keys stay square. -->
+          <Border Classes="card" HorizontalAlignment="Left" Padding="10">
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+              <ItemsControl ItemsSource="{Binding Cells}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="8" Rows="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:KeyCellViewModel">
+                    <Border Classes="cell" Classes.selected="{Binding IsSelected}" Width="88" Height="88" Margin="2"
+                            ToolTip.Tip="{Binding ToolTipText}"
+                            PointerPressed="OnCellPressed" PointerReleased="OnCellReleased" PointerCaptureLost="OnCellCaptureLost">
+                      <Image Source="{Binding Image}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Viewbox>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="h2" Margin="0,0,0,2" Text="{loc:T deck.props.title}" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto">
+                <StackPanel>
+                  <TextBlock Classes="label" Text="{loc:T deck.props.name}" />
+                  <TextBox x:Name="NameBox" Text="{Binding ProfileNameEdit}" LostFocus="OnNameLostFocus" KeyDown="OnNameKeyDown" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Classes="label" Text="{loc:T deck.props.target}" />
+                  <ComboBox SelectedIndex="{Binding TargetIndex}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{loc:T deck.target.msme}" />
+                    <ComboBoxItem Content="{loc:T deck.target.keyboard}" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+                  <TextBlock Classes="label" Text="{loc:T deck.props.description}" />
+                  <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" />
+                </StackPanel>
+                <StackPanel Grid.Row="2">
+                  <TextBlock Classes="label" Text="{loc:T deck.props.matchprocess}" />
+                  <TextBox Text="{Binding MatchProcess}" PlaceholderText="MFME; MSME" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="1">
+                  <TextBlock Classes="label" Text="{loc:T deck.props.matchtitle}" />
+                  <TextBox Text="{Binding MatchTitle}" PlaceholderText="Jokers; Eurocash" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Text="{loc:T deck.props.match.help}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- the key editor -->
+      <v:KeyEditorView Grid.Column="1" Width="410" DataContext="{Binding Editor}" />
+    </Grid>
+  </Grid>
+</UserControl>

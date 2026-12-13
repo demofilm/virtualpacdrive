@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>VirtualPacDrive.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Talks to the Stream Deck over USB HID (no Elgato software needed; it must be closed). -->
+    <PackageReference Include="StreamDeckSharp" Version="10.0.0" />
+    <!-- Draws the key pictures (same version Avalonia uses). -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="VirtualPacDrive.Tests" />
+  </ItemGroup>
+</Project>
