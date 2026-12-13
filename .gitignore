@@ -13,6 +13,3 @@ shim/out/
 
 # python bytecode of tools\
 __pycache__/
-
-# the usbip-win2 installer is downloaded by build\build.ps1 (checked against SHA256.txt); its licence and hash stay in the repository
-third_party/usbip-win2/*.exe

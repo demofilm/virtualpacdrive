@@ -42,7 +42,7 @@ SmartScreen asks for confirmation. Close the Elgato Stream Deck software first: 
 the USB device directly and does not use Elgato's SDK).
 
 **MSME needs the USB driver** (usbip-win2, once; Windows asks for administrator permission). The installer carries it
-(`third_party\usbip-win2`: licence and `SHA256.txt` are in the repository, `build\build.ps1` downloads the installer and checks it against that hash) and installs it when the task *Install the USB driver for
+(`third_party\usbip-win2`, with its licence; `build\build.ps1` checks it against `SHA256.txt` before it goes into the installer) and installs it when the task *Install the USB driver for
 MSME* is ticked; the *Connections* page has an *Install USB driver...* button too. MFME does not need the driver.
 
 The manual's chapters 4 to 8 walk through the first start, the keys, MSME and MFME.
@@ -93,7 +93,7 @@ plug virtual devices into the PC (`VIRTUAL_PACDRIVE_USBIP=off` is set for the wh
 | `src\VirtualPacDrive.App` | the executable (`VirtualPacDrive.exe`) |
 | `shim\` | the replacement PacDrive DLLs (C) and their native tests |
 | `tests\` | xUnit tests |
-| `third_party\usbip-win2` | licence and SHA-256 of the usbip-win2 installer the setup carries (the 26 MB file itself is downloaded by the build) |
+| `third_party\usbip-win2` | the unmodified usbip-win2 installer the setup carries (26 MB, BSD-2), its licence and SHA-256 |
 | `installer\`, `build\` | the Inno Setup script and the script that builds everything |
 | `docs\` | the manuals (HTML, printable) and their pictures |
 | `tools\` | `compare_exports.py` checks the shim's export table against the real SDK DLLs; `IconGen` draws the application icon |
