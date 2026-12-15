@@ -16,7 +16,7 @@ public static class KeyRenderer
     private static readonly object FontGate = new();
     private static readonly Dictionary<string, SKTypeface> Typefaces = new(StringComparer.OrdinalIgnoreCase);
 
-    public static KeyImage Render(KeyDef? key, bool lit, bool pressed, RenderOptions? options = null)
+    public static KeyImage Render(KeyDef? key, bool lit, bool pressed, RenderOptions? options = null, KeyArt? art = null)
     {
         options ??= new RenderOptions();
         int size = options.Size;
@@ -27,7 +27,7 @@ public static class KeyRenderer
 
         if (key is not null && !key.IsBlank)
         {
-            Draw(canvas, size, key, lit, pressed, options);
+            Draw(canvas, size, key, lit, pressed, options, art);
         }
 
         var pixels = new byte[size * size * 4];
@@ -42,7 +42,7 @@ public static class KeyRenderer
         return lit ? baseColor : baseColor.Scale(Math.Clamp(key.Dim, 0, 100) / 100.0);
     }
 
-    private static void Draw(SKCanvas canvas, int size, KeyDef key, bool lit, bool pressed, RenderOptions options)
+    private static void Draw(SKCanvas canvas, int size, KeyDef key, bool lit, bool pressed, RenderOptions options, KeyArt? art)
     {
         float s = size / 96f;                       // every number below is for a 96 pixel key
         var baseColor = Rgb.Parse(key.Color, new Rgb(255, 210, 31));
@@ -64,6 +64,12 @@ public static class KeyRenderer
                 MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4.5f * s),
             };
             canvas.DrawRoundRect(rect, radius, radius, glow);
+        }
+
+        if (key.ShowPicture && art is { IsEmpty: false })
+        {
+            DrawPicture(canvas, rect, radius, art, lit, pressed, baseColor, s);
+            return;
         }
 
         using (var body = new SKPaint { IsAntialias = true })
@@ -96,6 +102,50 @@ public static class KeyRenderer
             using var paint = new SKPaint { IsAntialias = true, Color = Sk(text, 190) };
             canvas.DrawText(key.Channel.ToString(), 11 * s, 20 * s, SKTextAlign.Left, font, paint);
         }
+    }
+
+    // MSME's own picture of the button: the lit one while the lamp is on, the unlit one otherwise (one picture only: darkened when unlit).
+    private static void DrawPicture(SKCanvas canvas, SKRect rect, float radius, KeyArt art, bool lit, bool pressed, Rgb baseColor, float s)
+    {
+        var bitmap = lit ? art.On ?? art.Off : art.Off ?? art.On;
+        bool darken = !lit && art.Off is null;
+        using (var clip = new SKPath())
+        {
+            clip.AddRoundRect(rect, radius, radius);
+            canvas.Save();
+            canvas.ClipPath(clip, antialias: true);
+            canvas.Clear(SKColors.Black);
+            if (bitmap is not null)
+            {
+                using var paint = new SKPaint { IsAntialias = true };
+                if (darken)
+                {
+                    paint.ColorFilter = SKColorFilter.CreateColorMatrix(
+                        [0.35f, 0, 0, 0, 0, 0, 0.35f, 0, 0, 0, 0, 0, 0.35f, 0, 0, 0, 0, 0, 1, 0]);
+                }
+
+                using var image = SKImage.FromBitmap(bitmap);
+                // the picture fills the key (a button picture is nearly square; the rest is cut off at the rounded corners)
+                canvas.DrawImage(image, rect, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+            }
+
+            if (pressed)
+            {
+                using var veil = new SKPaint { Color = new SKColor(255, 255, 255, 60) };
+                canvas.DrawRect(rect, veil);
+            }
+
+            canvas.Restore();
+        }
+
+        using var border = new SKPaint
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = (pressed ? 4 : 2) * s,
+            Color = pressed ? SKColors.White : Sk(lit ? baseColor.Mix(Rgb.White, 0.45) : baseColor.Scale(0.45)),
+        };
+        canvas.DrawRoundRect(rect, radius, radius, border);
     }
 
     private static Rgb TextColor(KeyDef key, Rgb baseColor, Rgb fill, bool lit)

@@ -19,30 +19,38 @@ internal sealed class EngineHarness : IDisposable
     public const string WiringProfile = "Wiring test (32 channels)";
 
     public EngineHarness(bool withServer = false, Action<AppConfig>? configure = null, SimulatedDeck? deck = null, bool start = true, int pollMs = 30,
-        int serverPort = 0, string? serverVersion = null, string? serverKey = null, bool withUsb = false)
+        int serverPort = 0, string? serverVersion = null, bool withUsb = false, Action<FakeMsmeLink>? configureServer = null)
     {
         Store = new ProfileStore(Temp.Combine("profiles"));
-        Store.Save(Templates.Dutch(InputTarget.MsmeLink, MsmeProfile));
+        var msme = Templates.Dutch(InputTarget.MsmeLink, MsmeProfile);
+        foreach (var key in msme.Keys.OfType<KeyDef>().Where(k => k.Channel >= 0))
+        {
+            key.LinkButton = key.Channel;            // the fake MSME numbers its buttons and lamps like the channels
+            key.LinkLamp = key.Channel;
+        }
+
+        Store.Save(msme);
         Store.Save(Templates.Dutch(InputTarget.Keyboard, KeyboardProfile));
         Store.Save(Templates.WiringTest());
 
-        Server = withServer ? new FakeLinkServer(serverPort) : null;
+        Server = withServer ? new FakeMsmeLink(serverPort) : null;
         if (Server is not null && serverVersion is not null)
         {
             Server.Version = serverVersion;
         }
 
-        if (Server is not null && serverKey is not null)
+        if (Server is not null)
         {
-            Server.Key = serverKey;
+            configureServer?.Invoke(Server);
         }
+
+        Link.SearchIntervalMs = 150;
 
         Config = new AppConfig
         {
             LinkEnabled = withServer,
-            AutoDetectMsme = false,
-            Port = Server?.Port ?? 7440,
-            Token = Server?.Key ?? "",
+            LinkPort = Server?.Port ?? 0,
+            LinkAutoProfile = false,
             MsmeFolder = Temp.Combine("msme"),
             MfmeEnabled = true,
             UsbEnabled = withUsb,
@@ -63,7 +71,8 @@ internal sealed class EngineHarness : IDisposable
             Usb = new UsbPacDrives(UsbTool, honourOffSwitch: false);
         }
 
-        Engine = new PanelEngine(Config, Store, Deck, Link, Shared, Keys, Foreground.Source, pollMs, Usb);
+        Identity = new LinkIdentity(Temp.Combine("msme-link.json"));
+        Engine = new PanelEngine(Config, Store, Deck, Link, Shared, Keys, Foreground.Source, pollMs, Usb, Identity);
         if (start)
         {
             Engine.Start();
@@ -79,7 +88,9 @@ internal sealed class EngineHarness : IDisposable
 
     public SimulatedDeck Deck { get; }
 
-    public ControllerLinkClient Link { get; } = new();
+    public MsmeLinkClient Link { get; } = new();
+
+    public LinkIdentity Identity { get; private set; }
 
     public SharedState Shared { get; }
 
@@ -87,7 +98,7 @@ internal sealed class EngineHarness : IDisposable
 
     public FakeUsbIpTool? UsbTool { get; }
 
-    public FakeLinkServer? Server { get; }
+    public FakeMsmeLink? Server { get; }
 
     public FakeKeySender Keys { get; } = new();
 

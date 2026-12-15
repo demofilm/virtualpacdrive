@@ -15,7 +15,7 @@ public enum PressRoute
 {
     None,
 
-    /// <summary>"button n" over the MSME controller link.</summary>
+    /// <summary>"press button n" over MSME Link.</summary>
     Link,
 
     /// <summary>A key typed on the keyboard.</summary>
@@ -23,9 +23,10 @@ public enum PressRoute
 }
 
 /// <summary>
-/// The heart of the program: connects the deck, MSME (controller link), MFME (PacDrive replacement DLL) and the keyboard.
-/// Lamps from MSME and MFME are put on one "bus" (MSME channel n = bus n, MFME device d output b = bus d*16+b), every deck key
-/// shows the lamp of its channel in its own colour, and pressing a key sends a panel button or a keyboard key.
+/// The heart of the program: connects the deck, MSME (MSME Link, or its virtual USB PacDrives), MFME (PacDrive replacement DLL)
+/// and the keyboard. Lamps from MSME Link are looked up by lamp id; lamps from the PacDrives (MSME over USB, MFME) are put on one
+/// "bus" (device d output b = bus d*16+b). Every deck key shows its lamp in its own colour, and pressing a key presses an MSME
+/// button over MSME Link or types a keyboard key.
 /// The engine owns the deck, the link and the shared memory it is given, and disposes them.
 /// </summary>
 public sealed class PanelEngine : IDisposable
@@ -41,7 +42,6 @@ public sealed class PanelEngine : IDisposable
     private readonly ForegroundWatcher _watcher;
     private readonly SemaphoreSlim _wake = new(0, 1);
 
-    private readonly bool[] _msme = new bool[256];
     private readonly bool[] _pressedVisual = new bool[Slots];
     private readonly HeldInput?[] _held = new HeldInput?[Slots];
     private readonly KeyImage?[] _images = new KeyImage?[Slots];
@@ -59,6 +59,8 @@ public sealed class PanelEngine : IDisposable
     private bool _lastShowChannel;
     private CancellationTokenSource? _cts;
     private string? _appliedLinkKey;
+    private readonly LinkIdentity _identity;
+    private readonly Dictionary<int, KeyArt> _art = [];
     private bool _started;
     private bool _stopped;
     private int _redrawPending;
@@ -70,23 +72,25 @@ public sealed class PanelEngine : IDisposable
     private string _lastNoticeLogged = "";
     private long _lastNoticeLoggedAt;
 
-    private sealed record HeldInput(PressRoute Route, int Channel, string Key, KeyModifiers Modifiers, bool Latched);
+    private sealed record HeldInput(PressRoute Route, int Button, string Key, KeyModifiers Modifiers, bool Latched);
 
     public PanelEngine(
         AppConfig config,
         ProfileStore store,
         IDeck deck,
-        ControllerLinkClient? link = null,
+        MsmeLinkClient? link = null,
         SharedState? shared = null,
         IKeySender? sender = null,
         Func<ForegroundInfo?>? foreground = null,
         int foregroundPollMs = 400,
-        UsbPacDrives? usb = null)
+        UsbPacDrives? usb = null,
+        LinkIdentity? identity = null)
     {
         _config = config;
         _store = store;
         _deck = deck;
-        Link = link ?? new ControllerLinkClient();
+        Link = link ?? new MsmeLinkClient();
+        _identity = identity ?? new LinkIdentity();
         Shared = shared;
         Usb = usb;
         _keys = sender ?? new Win32KeySender();
@@ -102,7 +106,10 @@ public sealed class PanelEngine : IDisposable
 
     public IDeck Deck => _deck;
 
-    public ControllerLinkClient Link { get; }
+    public MsmeLinkClient Link { get; }
+
+    /// <summary>The id and secret this program pairs with MSME under (kept in its own file).</summary>
+    public LinkIdentity Identity => _identity;
 
     public SharedState? Shared { get; }
 
@@ -167,7 +174,7 @@ public sealed class PanelEngine : IDisposable
 
     public KeyImage? ImageOf(int slot) => slot is >= 0 and < Slots ? _images[slot] : null;
 
-    /// <summary>Is the lamp on the bus lit? MSME channel n, or MFME device (n / 16) output (n % 16).</summary>
+    /// <summary>Is the lamp on the bus lit? PacDrive device (n / 16) output (n % 16): MSME over USB, or MFME.</summary>
     public bool BusLamp(int channel)
     {
         if (channel is < 0 or >= 256)
@@ -177,9 +184,12 @@ public sealed class PanelEngine : IDisposable
 
         lock (_gate)
         {
-            return _msme[channel] || _mfme.IsLit(channel / 16, channel % 16) || UsbLit(channel);
+            return _mfme.IsLit(channel / 16, channel % 16) || UsbLit(channel);
         }
     }
+
+    /// <summary>A lamp from MSME Link counts as lit from this brightness (0-255) on.</summary>
+    public const int LinkLitThreshold = 100;
 
     // Lamps MSME wrote to a virtual USB PacDrive: channel n = device n / 16, output n % 16.
     private bool UsbLit(int channel) => Usb is { } usb && (usb.LedsOf(channel / 16) & (1 << (channel % 16))) != 0;
@@ -208,8 +218,10 @@ public sealed class PanelEngine : IDisposable
         _deck.KeyChanged += OnDeckKey;
         _deck.ConnectionChanged += OnDeckConnection;
         Link.StatusChanged += OnLinkStatus;
-        Link.OutputChanged += OnLinkOutput;
-        Link.OutputsReset += OnLinkOutputs;
+        Link.LampsChanged += OnLinkLamps;
+        Link.StateChanged += OnLinkState;
+        Link.GameChanged += OnLinkGame;
+        Link.ArtArrived += OnLinkArt;
         if (Shared is not null)
         {
             Shared.Changed += OnShared;
@@ -236,17 +248,15 @@ public sealed class PanelEngine : IDisposable
     {
         _deck.SetBrightness(_config.Brightness);
 
-        string linkKey = $"{_config.LinkEnabled}|{_config.AutoDetectMsme}|{_config.Port}|{_config.Token}|{_config.EffectiveMsmeFolder}|{_config.PanelId}|{_config.PanelName}";
+        string linkKey = $"{_config.LinkEnabled}|{_config.LinkPort}";
         if (linkKey != _appliedLinkKey)
         {
             _appliedLinkKey = linkKey;
             if (_config.LinkEnabled)
             {
-                Link.PanelId = _config.PanelId;
-                Link.PanelName = _config.PanelName;
-                Link.Outputs = Slots;
-                Link.Buttons = Slots;
-                Link.Start(ResolveLink);
+                Link.Start(
+                    () => new LinkSettings(_config.LinkPort, _identity.ClientId, LinkIdentity.ClientName, _identity.Secret),
+                    _identity.SetSecret);
             }
             else
             {
@@ -277,27 +287,14 @@ public sealed class PanelEngine : IDisposable
     {
         _appliedLinkKey = null;
         ApplyConfig();
+        Link.RetryNow();
     }
 
-    /// <summary>The port and key to connect with: MSME's own settings when they are there (and auto-detect is on), else the ones typed in.</summary>
-    public (int Port, string Token) ResolveLink()
+    /// <summary>Forgets the pairing: MSME asks again (Allow / Deny) at the next connection.</summary>
+    public void ForgetPairing()
     {
-        int port = _config.Port;
-        string token = _config.Token;
-        if (_config.AutoDetectMsme)
-        {
-            var found = MsmeFiles.ReadLinkSettings(_config.EffectiveMsmeFolder);
-            if (found.HasLinkFields)
-            {
-                port = found.Port;
-                if (found.Key.Length > 0)
-                {
-                    token = found.Key;
-                }
-            }
-        }
-
-        return (port, token);
+        _identity.Forget();
+        ReconnectLink();
     }
 
     /// <summary>Uses another deck (the user picked another Stream Deck); the old one is closed.</summary>
@@ -546,14 +543,14 @@ public sealed class PanelEngine : IDisposable
                 if (down)
                 {
                     utility = key.Action;
-                    utilityTarget = key.TargetProfile;
+                    utilityTarget = key.Action == KeyActionKind.MsmeAction ? key.LinkAction : key.TargetProfile;
                 }
             }
             else
             {
                 var held = _held[slot];
                 var route = Resolve(key, _active);
-                var input = new HeldInput(route, key.Channel, key.Key, key.Modifiers, key.Mode == PressMode.Toggle);
+                var input = new HeldInput(route, key.LinkButton, key.Key, key.Modifiers, key.Mode == PressMode.Toggle);
                 switch (key.Mode)
                 {
                     case PressMode.Hold:
@@ -597,7 +594,7 @@ public sealed class PanelEngine : IDisposable
 
                 if (down && route == PressRoute.None && key.Action != KeyActionKind.None)
                 {
-                    Notice($"Key '{key.Label.Replace('\n', ' ')}' has nothing to press: give it a channel or a keyboard key.");
+                    Notice($"Key '{key.Label.Replace('\n', ' ')}' has nothing to press: give it an MSME button or a keyboard key.");
                 }
             }
         }
@@ -640,7 +637,7 @@ public sealed class PanelEngine : IDisposable
 
     private static bool IsUtility(KeyActionKind action) =>
         action is KeyActionKind.NextProfile or KeyActionKind.PreviousProfile or KeyActionKind.SwitchProfile
-            or KeyActionKind.BrightnessUp or KeyActionKind.BrightnessDown or KeyActionKind.LampTest;
+            or KeyActionKind.BrightnessUp or KeyActionKind.BrightnessDown or KeyActionKind.LampTest or KeyActionKind.MsmeAction;
 
     private void RunUtility(KeyActionKind action, string target)
     {
@@ -664,6 +661,13 @@ public sealed class PanelEngine : IDisposable
             case KeyActionKind.LampTest:
                 _ = LampTestAsync();
                 break;
+            case KeyActionKind.MsmeAction:
+                if (!Link.DoAction(target))
+                {
+                    Notice($"'{target}' not sent: not connected to MSME ({Link.Status}).");
+                }
+
+                break;
         }
     }
 
@@ -671,7 +675,7 @@ public sealed class PanelEngine : IDisposable
     public PressRoute Resolve(KeyDef key, Profile profile)
     {
         bool hasKey = key.Key.Length > 0 && KeyTable.IsKnown(key.Key);
-        bool hasChannel = key.Channel >= 0;
+        bool hasButton = key.LinkButton >= 0;
 
         switch (key.Action)
         {
@@ -680,15 +684,15 @@ public sealed class PanelEngine : IDisposable
             case KeyActionKind.Keyboard:
                 return hasKey ? PressRoute.Keyboard : PressRoute.None;
             case KeyActionKind.PanelButton:
-                return hasChannel ? PressRoute.Link : PressRoute.None;
+                return hasButton ? PressRoute.Link : PressRoute.None;
         }
 
         if (profile.Target == InputTarget.MsmeLink)
         {
-            if (hasChannel)
+            if (hasButton)
             {
-                // No controller link (switched off, or down with the fallback on) and a key to type instead: MSME reads its buttons from
-                // the keyboard, the lamps come over the virtual USB PacDrives.
+                // No MSME Link (switched off, or down with the fallback on) and a key to type instead: MSME reads its buttons from
+                // the keyboard; the lamps then come over the virtual USB PacDrives (if those are on).
                 bool linkUnused = !_config.LinkEnabled || (!Link.IsConnected && _config.KeyboardWhenLinkDown);
                 return linkUnused && hasKey ? PressRoute.Keyboard : PressRoute.Link;
             }
@@ -696,7 +700,7 @@ public sealed class PanelEngine : IDisposable
             return hasKey ? PressRoute.Keyboard : PressRoute.None;
         }
 
-        return hasKey ? PressRoute.Keyboard : hasChannel ? PressRoute.Link : PressRoute.None;
+        return hasKey ? PressRoute.Keyboard : hasButton ? PressRoute.Link : PressRoute.None;
     }
 
     private bool SendDown(HeldInput input)
@@ -704,10 +708,10 @@ public sealed class PanelEngine : IDisposable
         switch (input.Route)
         {
             case PressRoute.Link:
-                if (!Link.SendButton(input.Channel, true))
+                if (!Link.Press(input.Button))
                 {
                     Interlocked.Increment(ref _blocked);
-                    Notice($"Button {input.Channel} not sent: not connected to MSME ({Link.Status}).");
+                    Notice($"Button {input.Button} not sent: not connected to MSME ({Link.Status}).");
                     return false;
                 }
 
@@ -742,7 +746,7 @@ public sealed class PanelEngine : IDisposable
         {
             if (input.Route == PressRoute.Link)
             {
-                Link.SendButton(input.Channel, false);
+                Link.Release(input.Button);
             }
             else if (input.Route == PressRoute.Keyboard)
             {
@@ -954,50 +958,115 @@ public sealed class PanelEngine : IDisposable
         Bump();
     }
 
-    private void OnLinkStatus(bool connected, string status)
+    private void OnLinkStatus(LinkStatus status, string detail)
     {
-        if (!connected)
+        if (status != LinkStatus.Connected)
         {
-            lock (_gate)
-            {
-                Array.Clear(_msme);
-            }
+            // MSME lets go of what this program held when the connection ends; the deck must not think it still holds it.
+            ReleaseAll();
         }
 
         Bump();
         RequestRedraw();
     }
 
-    private void OnLinkOutput(int channel, bool on)
+    private void OnLinkLamps(IReadOnlyList<KeyValuePair<int, int>> changed)
     {
-        if (channel is >= 0 and < 256)
-        {
-            lock (_gate)
-            {
-                _msme[channel] = on;
-            }
-
-            Bump();
-            RequestRedraw();
-        }
+        Bump();
+        RequestRedraw();
     }
 
-    private void OnLinkOutputs(IReadOnlyCollection<int> on)
+    private void OnLinkState(LinkMachineState state)
+    {
+        Bump();
+    }
+
+    // MSME loaded another machine (or edited the layout): ask for the pictures, and follow it with the right profile.
+    private void OnLinkGame(LinkGame game)
     {
         lock (_gate)
         {
-            Array.Clear(_msme);
-            foreach (int channel in on)
+            _art.Clear();
+            _invalidateAll = true;
+        }
+
+        if (game.Loaded)
+        {
+            if (_config.LinkPictures)
             {
-                if (channel is >= 0 and < 256)
+                foreach (var button in game.Buttons.Where(b => b.HasImage && b.Visible && !b.Checkbox))
                 {
-                    _msme[channel] = true;
+                    Link.RequestArt(button.Id);
+                }
+            }
+
+            if (_config.LinkAutoProfile)
+            {
+                try
+                {
+                    FollowGame(game);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Making a profile for the MSME machine failed", ex);
                 }
             }
         }
 
         Bump();
         RequestRedraw();
+    }
+
+    private void OnLinkArt(LinkButtonArt art)
+    {
+        var decoded = KeyArt.From(art);       // decoding takes a moment: not under the lock
+        lock (_gate)
+        {
+            if (decoded is null)
+            {
+                _art.Remove(art.Id);
+            }
+            else
+            {
+                _art[art.Id] = decoded;
+            }
+
+            _invalidateAll = true;
+        }
+
+        Bump();
+        RequestRedraw();
+    }
+
+    /// <summary>Switches to the profile made for this machine; makes (and saves) one when there is none yet.</summary>
+    private void FollowGame(LinkGame game)
+    {
+        Profile? profile;
+        lock (_gate)
+        {
+            profile = _profiles.FirstOrDefault(p => SameName(p.LinkGame, game.Name));
+        }
+
+        if (profile is null)
+        {
+            profile = LinkProfiles.FromGame(game, Link);
+            string name = profile.Name;
+            lock (_gate)
+            {
+                for (int i = 2; _profiles.Any(p => SameName(p.Name, profile.Name)); i++)
+                {
+                    profile.Name = $"{name} ({i})";
+                }
+            }
+
+            Save(profile);
+            Log.Info($"Made profile '{profile.Name}' for MSME machine '{game.Name}'");
+        }
+
+        if (!SameName(_active.Name, profile.Name))
+        {
+            Activate(profile.Name);
+        }
     }
 
     private void OnUsb()
@@ -1017,6 +1086,13 @@ public sealed class PanelEngine : IDisposable
     {
         Bump();
         if (!_config.AutoSwitchProfiles || foreground is null || foreground.ProcessId == Environment.ProcessId)
+        {
+            return;
+        }
+
+        // MSME is in front and the deck already shows the machine it has loaded: the old "MSME" profiles must not take over.
+        if (Link.IsConnected && _active.LinkGame.Length > 0 && SameName(_active.LinkGame, Link.Game.Name)
+            && foreground.ProcessName.Contains("msme", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -1123,6 +1199,7 @@ public sealed class PanelEngine : IDisposable
             Profile profile;
             var lit = new bool[Slots];
             var pressed = new bool[Slots];
+            var arts = new KeyArt?[Slots];
             lock (_gate)
             {
                 all = _invalidateAll;
@@ -1138,6 +1215,10 @@ public sealed class PanelEngine : IDisposable
                 {
                     lit[i] = ComputeLit(i);
                     pressed[i] = _pressedVisual[i] || _held[i] is { Latched: true };
+                    if (profile.Keys[i] is { ShowPicture: true, LinkButton: >= 0 } pictured && _art.TryGetValue(pictured.LinkButton, out var art))
+                    {
+                        arts[i] = art;
+                    }
                 }
             }
 
@@ -1164,7 +1245,7 @@ public sealed class PanelEngine : IDisposable
                     continue;
                 }
 
-                var image = KeyRenderer.Render(profile.Keys[slot], lit[slot], pressed[slot], options);
+                var image = KeyRenderer.Render(profile.Keys[slot], lit[slot], pressed[slot], options, arts[slot]);
                 bool changed = !image.SamePixels(existing);
                 _images[slot] = image;
                 _drawn[slot] = state;
@@ -1214,7 +1295,8 @@ public sealed class PanelEngine : IDisposable
                 return false;
         }
 
-        bool lit = key.Channel is >= 0 and < 256 && (_msme[key.Channel] || _mfme.IsLit(key.Channel / 16, key.Channel % 16) || UsbLit(key.Channel));
+        bool lit = (key.LinkLamp >= 0 && Link.LampValue(key.LinkLamp) >= LinkLitThreshold)
+                   || (key.Channel is >= 0 and < 256 && (_mfme.IsLit(key.Channel / 16, key.Channel % 16) || UsbLit(key.Channel)));
         return key.InvertLamp ? !lit : lit;
     }
 
@@ -1263,8 +1345,10 @@ public sealed class PanelEngine : IDisposable
         _deck.KeyChanged -= OnDeckKey;
         _deck.ConnectionChanged -= OnDeckConnection;
         Link.StatusChanged -= OnLinkStatus;
-        Link.OutputChanged -= OnLinkOutput;
-        Link.OutputsReset -= OnLinkOutputs;
+        Link.LampsChanged -= OnLinkLamps;
+        Link.StateChanged -= OnLinkState;
+        Link.GameChanged -= OnLinkGame;
+        Link.ArtArrived -= OnLinkArt;
         if (Shared is not null)
         {
             Shared.Changed -= OnShared;

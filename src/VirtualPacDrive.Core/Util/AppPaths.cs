@@ -16,6 +16,9 @@ public static class AppPaths
 
     public static string ConfigFile => Path.Combine(Root, "config.json");
 
+    /// <summary>The id and secret this program pairs with MSME under (MSME Link). A secret: not for diagnostics, not for sharing.</summary>
+    public static string LinkFile => Path.Combine(Root, "msme-link.json");
+
     public static string ProfilesFolder => Path.Combine(Root, "profiles");
 
     public static string LogFile => Path.Combine(Root, "logs", "virtualpacdrive.log");

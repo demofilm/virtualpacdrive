@@ -1,6 +1,6 @@
 ; Virtual PacDrive - installer (Inno Setup 6). Build it with build\build.ps1, which stages the files and passes the defines below.
 ;
-;   /DAppVersion=1.1.0        version shown in the installer and in Windows' list of apps
+;   /DAppVersion=1.2.0        version shown in the installer and in Windows' list of apps
 ;   /DSourceDir=<folder>      the staged program (publish output + shim\ + docs\ + NOTICE.txt)
 ;   /DOutputDir=<folder>      where VirtualPacDrive-Setup-<version>.exe goes
 ;
@@ -8,7 +8,7 @@
 ; Editing the MFME folder (the replacement PacDrive DLL) is done by the program itself, from its Connections page.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\build\stage"
@@ -62,8 +62,8 @@ Name: "dutch"; MessagesFile: "compiler:Languages\Dutch.isl"
 [CustomMessages]
 english.AutoStart=Start Virtual PacDrive when Windows starts (in the tray, without a window)
 dutch.AutoStart=Virtual PacDrive starten met Windows (in het systeemvak, zonder venster)
-english.UsbDriver=Install the USB driver for MSME (usbip-win2; Windows asks for administrator permission)
-dutch.UsbDriver=Het USB-stuurprogramma voor MSME installeren (usbip-win2; Windows vraagt om beheerdersrechten)
+english.UsbDriver=Install the USB driver for older MSME versions without MSME Link (usbip-win2; Windows asks for administrator permission)
+dutch.UsbDriver=Het USB-stuurprogramma voor oudere MSME-versies zonder MSME Link installeren (usbip-win2; Windows vraagt om beheerdersrechten)
 english.UsbDriverGroup=Connecting MSME
 dutch.UsbDriverGroup=MSME koppelen
 english.UsbDriverStatus=Installing the USB driver (usbip-win2) ...
@@ -83,8 +83,9 @@ dutch.ShimNotRemoved=Virtual PacDrive is verwijderd, maar de vervangende PacDriv
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-; Checked by default, and only offered while the driver is not there yet. The driver is a kernel driver: Windows asks for administrator permission once.
-Name: "usbdriver"; Description: "{cm:UsbDriver}"; GroupDescription: "{cm:UsbDriverGroup}"; Check: not UsbDriverInstalled
+; Not ticked by default: MSME Link (MSME player with External control) needs no driver. Only offered while the driver is not there yet.
+; The driver is a kernel driver: Windows asks for administrator permission once.
+Name: "usbdriver"; Description: "{cm:UsbDriver}"; GroupDescription: "{cm:UsbDriverGroup}"; Flags: unchecked; Check: not UsbDriverInstalled
 
 [Files]
 ; Everything build\build.ps1 staged: the program, shim\x64\PacDrive64.dll, shim\x86\PacDrive32.dll, docs\ and NOTICE.txt.

@@ -73,7 +73,7 @@ public sealed class StatusItem(string titleKey) : ObservableObject
 }
 
 /// <summary>
-/// The "Connections" page: how this program talks to MSME (controller link), MFME (replacement DLL) and the keyboard, with
+/// The "Connections" page: how this program talks to MSME (MSME Link, or virtual USB PacDrives), MFME (replacement DLL) and the keyboard, with
 /// a status for each, and the buttons that set it all up (write the key wiring into MSME, put the DLL next to MFME).
 /// </summary>
 public sealed class ConnectionsViewModel : ObservableObject, IDisposable
@@ -116,9 +116,20 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
         InstallDriverCommand = new AsyncCommand(InstallDriverAsync);
         ReconnectCommand = new RelayCommand(() =>
         {
-            Config.LinkEnabled = true;
-            Raise(nameof(LinkEnabled));
+            if (!Config.LinkEnabled)
+            {
+                Config.LinkEnabled = true;
+                Raise(nameof(LinkEnabled));
+                _host.SaveConfigSoon();
+            }
+
             Engine.ReconnectLink();
+            Refresh(force: true);
+        });
+        ForgetPairingCommand = new RelayCommand(() =>
+        {
+            Engine.ForgetPairing();
+            Refresh(force: true);
         });
 
         BrowseMfmeFolderCommand = new AsyncCommand(BrowseMfmeFolderAsync);
@@ -182,27 +193,38 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
         set => Change(v => Config.LinkEnabled = v, value, Config.LinkEnabled);
     }
 
-    public bool AutoDetect
+    /// <summary>The port MSME Link listens on; 0 = look for it (47840 and up).</summary>
+    public decimal? LinkPort
     {
-        get => Config.AutoDetectMsme;
-        set => Change(v => Config.AutoDetectMsme = v, value, Config.AutoDetectMsme);
-    }
-
-    public decimal? Port
-    {
-        get => Config.Port;
+        get => Config.LinkPort;
         set
         {
-            int port = (int)Math.Clamp(value ?? 7440, 1, 65535);
-            Change(v => Config.Port = v, port, Config.Port);
+            int port = (int)Math.Clamp(value ?? 0, 0, 65535);
+            Change(v => Config.LinkPort = v, port, Config.LinkPort);
         }
     }
 
-    public string Token
+    public bool LinkAutoProfile
     {
-        get => Config.Token;
-        set => Change(v => Config.Token = v.Trim(), value ?? "", Config.Token);
+        get => Config.LinkAutoProfile;
+        set => Change(v => Config.LinkAutoProfile = v, value, Config.LinkAutoProfile);
     }
+
+    public bool LinkPictures
+    {
+        get => Config.LinkPictures;
+        set
+        {
+            if (Change(v => Config.LinkPictures = v, value, Config.LinkPictures))
+            {
+                // the pictures are asked for when MSME reports its layout: connect again to get them (or drop them)
+                Engine.ReconnectLink();
+            }
+        }
+    }
+
+    /// <summary>MSME has allowed this program (a secret is kept).</summary>
+    public bool LinkPaired => Engine.Identity.IsPaired;
 
     public string MsmeFolder
     {
@@ -251,6 +273,8 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
     public ICommand ProfileFromWiringCommand { get; }
 
     public ICommand ReconnectCommand { get; }
+
+    public ICommand ForgetPairingCommand { get; }
 
     // ---- MFME ----------------------------------------------------------------------------------------------------------------
 
@@ -408,16 +432,6 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
     private void RefreshFiles()
     {
         // MSME
-        var found = MsmeFiles.ReadLinkSettings(Config.EffectiveMsmeFolder);
-        MsmeInfo = !found.SettingsFound
-            ? Loc.F("conn.msme.info.nosettings", Config.EffectiveMsmeFolder)
-            : !found.HasLinkFields
-                ? Loc.T("conn.msme.info.nolink")
-                : !found.Enabled
-                    ? Loc.T("conn.msme.info.off")
-                    : found.Key.Length == 0
-                        ? Loc.F("conn.msme.info.nokey", found.Port)
-                        : Loc.F("conn.msme.info.on", found.Port);
         MsmeRunning = MsmeFiles.IsMsmeRunning();
 
         var wiring = WiringOf(Engine.ActiveProfile);
@@ -469,9 +483,18 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
     private void RefreshLive()
     {
         var link = Engine.Link;
-        LinkText = link.IsConnected
-            ? Loc.F("conn.link.connected", link.PeerVersion.Length > 0 ? $"MSME {link.PeerVersion}" : "MSME")
-            : Loc.F("conn.link.notconnected", link.Status);
+        LinkText = link.Status switch
+        {
+            LinkStatus.Connected => link.Game.Loaded
+                ? Loc.F("conn.link.connected.game", link.PeerVersion.Length > 0 ? $"MSME {link.PeerVersion}" : "MSME", link.Game.Name, link.Game.Buttons.Count)
+                : Loc.F("conn.link.connected", link.PeerVersion.Length > 0 ? $"MSME {link.PeerVersion}" : "MSME"),
+            LinkStatus.WaitingForApproval => Loc.T("conn.link.waiting"),
+            LinkStatus.Denied => Loc.F("conn.link.denied", link.Detail.Length > 0 ? link.Detail : "?"),
+            LinkStatus.Searching => Loc.T(MsmeRunning ? "conn.link.searching.running" : "conn.link.searching"),
+            _ => Loc.T("conn.link.off"),
+        };
+        MsmeInfo = Engine.Identity.IsPaired ? Loc.T("conn.link.paired") : Loc.T("conn.link.notpaired");
+        Raise(nameof(LinkPaired));
 
         var usb = Engine.Usb;
         DriverMissing = Config.UsbEnabled && usb is not null && !usb.DriverInstalled;
@@ -504,11 +527,21 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
             DeckStatus.Update(StatusLevel.Warn, _elgato ? Loc.T("status.deck.elgato") : Loc.T("status.deck.none"));
         }
 
-        // MSME: the virtual USB PacDrives first, the optional controller link next to them
+        // MSME: MSME Link first, the virtual USB PacDrives next to it
         var usb = Engine.Usb;
         if (Config.LinkEnabled && Engine.Link.IsConnected)
         {
-            MsmeStatus.Update(StatusLevel.Ok, Loc.T("status.msme.ok"));
+            MsmeStatus.Update(StatusLevel.Ok, Engine.Link.Game.Loaded
+                ? Loc.F("status.msme.link.game", Engine.Link.Game.Name)
+                : Loc.T("status.msme.ok"));
+        }
+        else if (Config.LinkEnabled && Engine.Link.Status == LinkStatus.WaitingForApproval)
+        {
+            MsmeStatus.Update(StatusLevel.Warn, Loc.T("status.msme.link.allow"));
+        }
+        else if (Config.LinkEnabled && Engine.Link.Status == LinkStatus.Denied)
+        {
+            MsmeStatus.Update(StatusLevel.Bad, Loc.T("status.msme.link.denied"));
         }
         else if (Config.UsbEnabled && usb is { Enabled: true })
         {
@@ -666,9 +699,7 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
 
         string folder = Config.EffectiveMsmeFolder;
         var usbSets = UsbWiring(wiring);
-        string message = usbSets is null
-            ? Loc.F("conn.wiring.confirm", wiring.Count, MsmeFiles.MappingPath(folder), Config.PanelId)
-            : Loc.F("conn.wiring.confirm.usb", wiring.Count, string.Join(", ", usbSets.Select(d => d.Device)), MsmeFiles.MappingPath(folder));
+        string message = Loc.F("conn.wiring.confirm.usb", wiring.Count, string.Join(", ", usbSets.Select(d => d.Device)), MsmeFiles.MappingPath(folder));
         if (MsmeFiles.IsMsmeRunning())
         {
             message += "\n\n" + Loc.T("conn.wiring.running");
@@ -681,9 +712,7 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
 
         try
         {
-            var result = usbSets is null
-                ? MsmeFiles.WritePanelWiring(folder, Config.PanelId, wiring)
-                : MsmeFiles.WriteWiring(folder, usbSets.Select(d => (d.Device, (IEnumerable<(int, string)>)d.Keys)));
+            var result = MsmeFiles.WriteWiring(folder, usbSets.Select(d => (d.Device, (IEnumerable<(int, string)>)d.Keys)));
             string done = Loc.F("conn.wiring.done", result.Count);
             if (result.Skipped.Count > 0)
             {
@@ -707,23 +736,18 @@ public sealed class ConnectionsViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The wiring split over the virtual PacDrives (channel 0-15 = the first board, 16-31 = the second ...), each under the
-    /// device key MSME uses for it ("PacDrive:3"); null when the virtual PacDrives are off (then the panel wiring is written).
+    /// device key MSME uses for it ("PacDrive:3").
     /// </summary>
-    private List<(string Device, List<(int Channel, string Key)> Keys)>? UsbWiring(IReadOnlyList<(int Channel, string Key)> wiring)
+    private List<(string Device, List<(int Channel, string Key)> Keys)> UsbWiring(IReadOnlyList<(int Channel, string Key)> wiring)
     {
-        var usb = Engine.Usb;
-        if (!Config.UsbEnabled || usb is not { Enabled: true } || usb.Devices.Count == 0)
-        {
-            return null;
-        }
-
+        var serials = UsbPacDrives.ParseSerials(Config.UsbSerials, Config.VirtualDevices);
         var sets = new List<(string Device, List<(int Channel, string Key)> Keys)>();
-        foreach (var device in usb.Devices)
+        for (int i = 0; i < serials.Count; i++)
         {
-            var keys = wiring.Where(w => w.Channel / 16 == device.Index).Select(w => (w.Channel % 16, w.Key)).ToList();
+            var keys = wiring.Where(w => w.Channel / 16 == i).Select(w => (w.Channel % 16, w.Key)).ToList();
             if (keys.Count > 0)
             {
-                sets.Add((MsmeFiles.DeviceKeyForPacDrive(device.Serial), keys));
+                sets.Add((MsmeFiles.DeviceKeyForPacDrive(serials[i]), keys));
             }
         }
 

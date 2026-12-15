@@ -48,6 +48,7 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
 {
     private readonly AppHost _host;
     private string _counters = "";
+    private string _linkLamps = "";
     private string _log = "";
     private int _logLines;
     private bool _demoRunning;
@@ -86,6 +87,13 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
         private set => Set(ref _counters, value);
     }
 
+    /// <summary>The lamps MSME Link reports as lit, by MSME's own lamp numbers (not the PacDrive channels above).</summary>
+    public string LinkLamps
+    {
+        get => _linkLamps;
+        private set => Set(ref _linkLamps, value);
+    }
+
     public string LogText
     {
         get => _log;
@@ -106,6 +114,13 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
         {
             lamp.IsLit = engine.BusLamp(lamp.Channel);
         }
+
+        var lit = engine.Link.IsConnected ? engine.Link.LitLamps() : [];
+        LinkLamps = !engine.Link.IsConnected
+            ? Loc.T("diag.linklamps.off")
+            : lit.Count == 0
+                ? Loc.T("diag.linklamps.none")
+                : Loc.F("diag.linklamps", string.Join(", ", lit.Select(l => l.Value >= 250 ? l.Key.ToString() : $"{l.Key} ({l.Value * 100 / 255}%)")));
 
         Counters = Loc.F("diag.counters", engine.LinkPressesSent, engine.KeysTyped, engine.PressesBlocked,
             engine.LastNotice.Length > 0 ? engine.LastNotice : "-");

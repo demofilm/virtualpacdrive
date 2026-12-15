@@ -1,4 +1,4 @@
-using System.Security.AccessControl;
+﻿using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json.Nodes;
 using VirtualPacDrive.Core.Input;
@@ -14,7 +14,7 @@ namespace VirtualPacDrive.Tests.Ui;
 /// <summary>The Connections page: MSME's wiring and settings, the MFME folder with its replacement DLL, the keyboard rules.</summary>
 public class ConnectionsViewModelTests
 {
-    // The wiring of the user's own cabinet as MSME stores it (PacDrive:3), plus a stale entry of this panel.
+    // The wiring of the user's own cabinet as MSME stores it (PacDrive:3), plus an entry of another device.
     private const string CabinetWiring = """
         [
           {"DeviceKey":"PacDrive:3","Channel":0,"KindIndex":0,"Number":0,"ShortcutKey":"Space"},
@@ -30,7 +30,7 @@ public class ConnectionsViewModelTests
           {"DeviceKey":"PacDrive:3","Channel":12,"KindIndex":0,"Number":0,"ShortcutKey":"N"},
           {"DeviceKey":"PacDrive:3","Channel":13,"KindIndex":0,"Number":0,"ShortcutKey":"C"},
           {"DeviceKey":"PacDrive:3","Channel":14,"KindIndex":0,"Number":0,"ShortcutKey":"U"},
-          {"DeviceKey":"controllerlink:virtual-pacdrive-streamdeck-xl","Channel":1,"KindIndex":0,"Number":0,"ShortcutKey":"Q"}
+          {"DeviceKey":"controllerlink:old-panel","Channel":1,"KindIndex":0,"Number":0,"ShortcutKey":"Q"}
         ]
         """;
 
@@ -64,34 +64,23 @@ public class ConnectionsViewModelTests
     }
 
     [Fact]
-    public void The_page_says_how_msme_is_set_up()
+    public void The_page_says_how_msme_link_stands()
     {
         Ui.Run(() =>
         {
-            using var ui = new UiHarness();
+            // MSME is not there: the page says what to look at in MSME.
+            using var ui = new UiHarness(configure: c => { c.LinkEnabled = true; c.LinkPort = Net.FreePort(); });
             var conn = ui.Main.Connections;
-            string folder = ui.Config.MsmeFolder;
-
+            Wait.For("searching", () => ui.Panel.Link.Status == LinkStatus.Searching);
             conn.Refresh(force: true);
-            Assert.Equal(Loc.F("conn.msme.info.nosettings", folder), conn.MsmeInfo);
+            Assert.Contains(conn.LinkText, new[] { Loc.T("conn.link.searching"), Loc.T("conn.link.searching.running") });
+            Assert.Equal(Loc.T("conn.link.notpaired"), conn.MsmeInfo);
+            Assert.False(conn.LinkPaired);
 
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(MsmeFiles.SettingsPath(folder), """{"Theme":"Dark"}""");
+            conn.LinkEnabled = false;
+            conn.ApplyNow();
             conn.Refresh(force: true);
-            Assert.Equal(Loc.T("conn.msme.info.nolink"), conn.MsmeInfo);
-
-            File.WriteAllText(MsmeFiles.SettingsPath(folder), """{"ControllerLinkEnabled":false,"ControllerLinkPort":7440,"ControllerLinkKey":""}""");
-            conn.Refresh(force: true);
-            Assert.Equal(Loc.T("conn.msme.info.off"), conn.MsmeInfo);
-
-            File.WriteAllText(MsmeFiles.SettingsPath(folder), """{"ControllerLinkEnabled":true,"ControllerLinkPort":7455,"ControllerLinkKey":""}""");
-            conn.Refresh(force: true);
-            Assert.Equal(Loc.F("conn.msme.info.nokey", 7455), conn.MsmeInfo);
-
-            File.WriteAllText(MsmeFiles.SettingsPath(folder), """{"ControllerLinkEnabled":true,"ControllerLinkPort":7455,"ControllerLinkKey":"abc"}""");
-            conn.Refresh(force: true);
-            Assert.Equal(Loc.F("conn.msme.info.on", 7455), conn.MsmeInfo);
-            Assert.DoesNotContain("abc", conn.MsmeInfo);
+            Assert.Equal(Loc.T("conn.link.off"), conn.LinkText);
         });
     }
 
@@ -262,7 +251,7 @@ public class ConnectionsViewModelTests
     {
         Ui.RunAsync(async () =>
         {
-            using var ui = new UiHarness();
+            using var ui = new UiHarness(configure: c => c.UsbSerials = "7,8");
             string folder = MsmeFolder(ui);
             string mapping = MsmeFiles.MappingPath(folder);
             File.WriteAllText(mapping, CabinetWiring);
@@ -273,7 +262,7 @@ public class ConnectionsViewModelTests
             Assert.Equal(CabinetWiring, File.ReadAllText(mapping));
             Assert.Contains("10", ui.Platform.Confirmations[^1]);
             Assert.Contains(mapping, ui.Platform.Confirmations[^1]);
-            Assert.Contains(ui.Config.PanelId, ui.Platform.Confirmations[^1]);
+            Assert.Contains("PacDrive:7", ui.Platform.Confirmations[^1]);
 
             ui.Platform.Confirm = true;
             await ((AsyncCommand)ui.Main.Connections.WriteWiringCommand).RunAsync();
@@ -281,12 +270,12 @@ public class ConnectionsViewModelTests
             Assert.Contains(".vpd-backup", ui.Platform.LastMessage);
 
             var entries = JsonNode.Parse(File.ReadAllText(mapping))!.AsArray().Select(n => n!.AsObject()).ToList();
-            string panelKey = MsmeFiles.DeviceKeyFor(ui.Config.PanelId);
+            string panelKey = "PacDrive:7";
             var panel = entries.Where(e => (string)e["DeviceKey"]! == panelKey).ToList();
             Assert.Equal(10, panel.Count);
             Assert.Contains(panel, e => (int)e["Channel"]! == 3 && (string)e["ShortcutKey"]! == "D1");
             Assert.Contains(panel, e => (int)e["Channel"]! == 0 && (string)e["ShortcutKey"]! == "Space");
-            Assert.DoesNotContain(panel, e => (string)e["ShortcutKey"]! == "Q");                 // the stale entry of this panel is gone
+            Assert.Contains(entries, e => (string)e["DeviceKey"]! == "controllerlink:old-panel");     // other devices stay
 
             var cabinet = entries.Where(e => (string)e["DeviceKey"]! == "PacDrive:3").ToList();    // the real cabinet's wiring is untouched
             Assert.Equal(13, cabinet.Count);
@@ -350,7 +339,7 @@ public class ConnectionsViewModelTests
             Assert.Equal("MSME", profile.MatchProcess);
 
             var keys = profile.Keys.OfType<KeyDef>().ToList();
-            Assert.Equal(13, keys.Count);                                    // the 13 PacDrive:3 channels; the stale panel entry is not a cabinet key
+            Assert.Equal(13, keys.Count);                                    // the 13 PacDrive:3 channels; the entry of the other device is not a cabinet key
             Assert.Equal([0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], keys.Select(k => k.Channel).Order().ToList());
             Assert.Equal("START", keys.First(k => k.Channel == 0).Label);
             Assert.Equal("Space", keys.First(k => k.Channel == 0).Key);
@@ -373,35 +362,33 @@ public class ConnectionsViewModelTests
         {
             using var ui = new UiHarness();
             var conn = ui.Main.Connections;
-            conn.Token = "  newkey  ";
-            conn.Port = 7455;
-            conn.AutoDetect = true;
+            conn.LinkPort = 47845;
+            conn.LinkAutoProfile = false;
             conn.MsmeFolder = @"  D:\somewhere\MSME  ";
             conn.OnlySendKeysToTargets = false;
             conn.KeyTargets = "mfme;jokers";
             conn.KeyboardWhenLinkDown = false;
             conn.MfmeEnabled = false;
-            Assert.Equal("newkey", ui.Config.Token);
-            Assert.Equal(7455, ui.Config.Port);
-            Assert.True(ui.Config.AutoDetectMsme);
+            Assert.Equal(47845, ui.Config.LinkPort);
+            Assert.False(ui.Config.LinkAutoProfile);
             Assert.Equal(@"D:\somewhere\MSME", ui.Config.MsmeFolder);
             Assert.False(ui.Config.OnlySendKeysToTargets);
             Assert.Equal("mfme;jokers", ui.Config.KeyTargets);
             Assert.False(ui.Config.KeyboardWhenLinkDown);
             Assert.False(ui.Config.MfmeEnabled);
 
-            conn.Port = 99999;
-            Assert.Equal(65535, ui.Config.Port);
-            conn.Port = 0;
-            Assert.Equal(1, ui.Config.Port);
-            conn.Port = null;
-            Assert.Equal(7440, ui.Config.Port);
+            conn.LinkPort = 99999;
+            Assert.Equal(65535, ui.Config.LinkPort);
+            conn.LinkPort = 0;
+            Assert.Equal(0, ui.Config.LinkPort);
+            conn.LinkPort = null;
+            Assert.Equal(0, ui.Config.LinkPort);
 
             conn.ApplyNow();
             ui.Host.SaveConfigNow();
             var saved = File.ReadAllText(ui.Host.ConfigPath);
             Assert.Contains("mfme;jokers", saved);
-            Assert.Contains("newkey", saved);
+            Assert.Contains("\"LinkAutoProfile\": false", saved);
         });
     }
 
@@ -415,7 +402,7 @@ public class ConnectionsViewModelTests
             var conn = ui.Main.Connections;
             conn.Refresh(force: true);
             Assert.Equal(StatusLevel.Ok, conn.MsmeStatus.Level);
-            Assert.Contains("9.9.9", conn.LinkText);
+            Assert.Contains("2026.12.15", conn.LinkText);
 
             conn.LinkEnabled = false;
             conn.ApplyNow();
@@ -433,19 +420,65 @@ public class ConnectionsViewModelTests
     }
 
     [Fact]
-    public void A_wrong_key_shows_why_msme_does_not_connect()
+    public void When_the_user_denies_in_msme_the_page_says_so_and_asking_again_works()
     {
         Ui.Run(() =>
         {
-            using var ui = new UiHarness(withServer: true, configure: c => c.Token = "bad-key-123");
-            Wait.For("refused", () => ui.Panel.Link.Status.Length > 0 && !ui.Panel.Link.IsConnected, 5000);
+            using var ui = new UiHarness(withServer: true, configureServer: s => s.Decision = false);
+            Wait.For("denied", () => ui.Panel.Link.Status == LinkStatus.Denied);
+            var conn = ui.Main.Connections;
+            conn.Refresh(force: true);
+            Assert.Equal(StatusLevel.Bad, conn.MsmeStatus.Level);
+            Assert.Equal(Loc.T("status.msme.link.denied"), conn.MsmeStatus.Text);
+            Assert.Contains("denied by the user", conn.LinkText);
+            Assert.False(conn.LinkPaired);
+
+            ui.Engine.Server!.Decision = true;                       // the user changed their mind
+            conn.ReconnectCommand.Execute(null);
+            ui.Engine.WaitForLink();
+            conn.Refresh(force: true);
+            Assert.Equal(StatusLevel.Ok, conn.MsmeStatus.Level);
+            Assert.True(conn.LinkPaired);
+        });
+    }
+
+    [Fact]
+    public void While_msme_asks_the_user_the_page_says_to_click_allow()
+    {
+        Ui.Run(() =>
+        {
+            using var ui = new UiHarness(withServer: true, configureServer: s => s.Decision = null);
+            Wait.For("waiting", () => ui.Panel.Link.Status == LinkStatus.WaitingForApproval);
             var conn = ui.Main.Connections;
             conn.Refresh(force: true);
             Assert.Equal(StatusLevel.Warn, conn.MsmeStatus.Level);
-            Assert.Equal(Loc.T("status.msme.waiting"), conn.MsmeStatus.Text);
-            Assert.StartsWith(Loc.F("conn.link.notconnected", "").Trim(), conn.LinkText);
-            Assert.DoesNotContain("bad-key-123", conn.LinkText);
-            Assert.DoesNotContain("bad-key-123", ui.Panel.Link.Status);
+            Assert.Equal(Loc.T("status.msme.link.allow"), conn.MsmeStatus.Text);
+            Assert.Equal(Loc.T("conn.link.waiting"), conn.LinkText);
+
+            ui.Engine.Server!.Decision = true;
+            ui.Engine.WaitForLink();
+        });
+    }
+
+    [Fact]
+    public void Removing_the_permission_makes_msme_ask_again()
+    {
+        Ui.Run(() =>
+        {
+            using var ui = new UiHarness(withServer: true);
+            ui.Engine.WaitForLink();
+            var conn = ui.Main.Connections;
+            Assert.True(conn.LinkPaired);
+            string oldId = ui.Engine.Engine.Identity.ClientId;
+
+            ui.Engine.Server!.Decision = null;                        // the next question stays open
+            conn.ForgetPairingCommand.Execute(null);
+            Assert.False(conn.LinkPaired);
+            Assert.NotEqual(oldId, ui.Engine.Engine.Identity.ClientId);
+            Wait.For("asked again", () => ui.Panel.Link.Status == LinkStatus.WaitingForApproval);
+            ui.Engine.Server.Decision = true;
+            ui.Engine.WaitForLink();
+            Assert.True(conn.LinkPaired);
         });
     }
 

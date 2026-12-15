@@ -117,6 +117,7 @@
             <ComboBoxItem Content="{loc:T editor.action.7}" />
             <ComboBoxItem Content="{loc:T editor.action.8}" />
             <ComboBoxItem Content="{loc:T editor.action.9}" />
+            <ComboBoxItem Content="{loc:T editor.action.10}" />
           </ComboBox>
           <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ActionHelp}" />
 
@@ -125,7 +126,34 @@
             <ComboBox ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding TargetProfile}" HorizontalAlignment="Stretch" />
           </StackPanel>
 
+          <StackPanel IsVisible="{Binding ShowLinkAction}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.linkaction}" />
+            <ComboBox SelectedIndex="{Binding LinkActionIndex}" HorizontalAlignment="Stretch">
+              <ComboBoxItem Content="{loc:T editor.linkaction.0}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.1}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.2}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.3}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.4}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.5}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.6}" />
+              <ComboBoxItem Content="{loc:T editor.linkaction.7}" />
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding ShowLinkButton}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.linkbutton}" />
+            <NumericUpDown Minimum="-1" Maximum="9999" Increment="1" FormatString="0" Value="{Binding LinkButton}"
+                           HorizontalAlignment="Left" Width="160" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T editor.linkbutton.help}" />
+            <CheckBox IsChecked="{Binding ShowPicture}" IsVisible="{Binding ShowPictureOption}" Content="{loc:T editor.picture}" />
+          </StackPanel>
+
           <StackPanel IsVisible="{Binding ShowChannel}" Spacing="3">
+            <TextBlock Classes="label" Text="{loc:T editor.linklamp}" />
+            <NumericUpDown Minimum="-1" Maximum="9999" Increment="1" FormatString="0" Value="{Binding LinkLamp}"
+                           HorizontalAlignment="Left" Width="160" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{loc:T editor.linklamp.help}" />
+
             <TextBlock Classes="label" Text="{loc:T editor.channel}" />
             <NumericUpDown Minimum="-1" Maximum="255" Increment="1" FormatString="0" Value="{Binding Channel}"
                            HorizontalAlignment="Left" Width="160" />

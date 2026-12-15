@@ -18,7 +18,7 @@ public sealed class AppConfig
     /// Show the virtual PacDrives to Windows as USB devices (through the usbip-win2 driver), so MSME finds them like real boards.
     /// This is how MSME gets its lamps: MSME needs no change at all.
     /// </summary>
-    public bool UsbEnabled { get; set; } = true;
+    public bool UsbEnabled { get; set; }
 
     /// <summary>
     /// Serial numbers of the virtual PacDrives, comma separated. MSME's wiring names a board "PacDrive:&lt;serial&gt;", so a wiring made
@@ -29,26 +29,22 @@ public sealed class AppConfig
     /// <summary>TCP port of the local USB/IP server (127.0.0.1 only).</summary>
     public int UsbPort { get; set; } = 3240;
 
-    // ---- MSME controller link (only for an MSME build that has a controller panel) --------------------------
+    // ---- MSME Link (the connection of newer MSME versions; Settings > External control in MSME) -------------
 
-    public bool LinkEnabled { get; set; }
+    /// <summary>Follow MSME over MSME Link: its buttons, their lamps and pictures, and press its buttons directly.</summary>
+    public bool LinkEnabled { get; set; } = true;
 
-    /// <summary>Take port and key from MSME's own settings file whenever it has them.</summary>
-    public bool AutoDetectMsme { get; set; } = true;
+    /// <summary>The port MSME Link listens on; 0 = look at 47840 and upward (MSME takes the first free one).</summary>
+    public int LinkPort { get; set; }
 
-    /// <summary>Must equal MSME's Settings > Controller panel port.</summary>
-    public int Port { get; set; } = 7440;
+    /// <summary>When MSME loads a machine, switch to the profile made for it, and make one when there is none yet.</summary>
+    public bool LinkAutoProfile { get; set; } = true;
 
-    /// <summary>The key shown in MSME's Settings > Controller panel.</summary>
-    public string Token { get; set; } = "";
+    /// <summary>Draw MSME's own button pictures on the keys of profiles that were made from MSME Link.</summary>
+    public bool LinkPictures { get; set; } = true;
 
-    /// <summary>Where MSME keeps settings.json (empty = %LocalAppData%\MSME).</summary>
+    /// <summary>Where MSME keeps its files (empty = %LocalAppData%\MSME): only needed for the older USB way.</summary>
     public string MsmeFolder { get; set; } = "";
-
-    /// <summary>MSME remembers the wiring of a panel by this id: keep it the same and the wiring survives.</summary>
-    public string PanelId { get; set; } = "virtual-pacdrive-streamdeck-xl";
-
-    public string PanelName { get; set; } = "Stream Deck XL";
 
     // ---- MFME / the PacDrive replacement DLL ----------------------------------------------------------------
 
@@ -79,8 +75,8 @@ public sealed class AppConfig
     public string KeyTargets { get; set; } = "mfme;msme";
 
     /// <summary>
-    /// A button that normally goes over the MSME link is typed on the keyboard instead while the link is down (and the key is known).
-    /// Handy with an MSME build that has no controller panel: the keys still work, only the lamps do not follow.
+    /// A button that normally goes over MSME Link is typed on the keyboard instead while the link is down (and the key is known).
+    /// The keys still work with an MSME that has External control switched off; only the lamps and pictures do not follow.
     /// </summary>
     public bool KeyboardWhenLinkDown { get; set; } = true;
 
@@ -151,15 +147,12 @@ public sealed class AppConfig
     public AppConfig Normalize()
     {
         Language = string.IsNullOrWhiteSpace(Language) ? "auto" : Language.Trim().ToLowerInvariant();
-        Token ??= "";
         MsmeFolder ??= "";
         MfmeFolder ??= "";
         DeckDevicePath ??= "";
         KeyTargets ??= "";
         ActiveProfile ??= "";
-        PanelId = string.IsNullOrWhiteSpace(PanelId) ? "virtual-pacdrive-streamdeck-xl" : PanelId.Trim();
-        PanelName = string.IsNullOrWhiteSpace(PanelName) ? "Stream Deck XL" : PanelName.Trim();
-        Port = Port is >= 1 and <= 65535 ? Port : 7440;
+        LinkPort = LinkPort is >= 1 and <= 65535 ? LinkPort : 0;
         UsbPort = UsbPort is >= 1024 and <= 65535 ? UsbPort : 3240;
         UsbSerials = string.IsNullOrWhiteSpace(UsbSerials) ? "3,4" : UsbSerials.Trim();
         VirtualDevices = Math.Clamp(VirtualDevices, 1, 8);

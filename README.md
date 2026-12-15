@@ -12,19 +12,23 @@ code-signed, so Windows SmartScreen asks for confirmation (*More info* > *Run an
 
 Dutch and English user interface, a manual in both languages ([Dutch](docs/manual-nl.html), [English](docs/manual-en.html)), an installer.
 
-    MSME  <--HID reports-- virtual USB PacDrives (USB/IP 127.0.0.1:3240 + usbip-win2 driver)
+    MSME  <--MSME Link (WebSocket 127.0.0.1:47840)--> Virtual PacDrive  <--USB HID-->  Stream Deck XL
+    MSME  <--HID reports-- virtual USB PacDrives (alternative: USB/IP 127.0.0.1:3240 + usbip-win2 driver)
                                          |
     MFME  --PacDrive64.dll (replacement)-+-> Virtual PacDrive  <--USB HID-->  Stream Deck XL
                                                               --keystrokes-->  the emulator's window
 
 ## What it does
 
-- **MSME**: sees two real **Ultimarc PacDrive boards** (USB `D209:1500`, 16 outputs each, serial numbers 3 and 4 by default, matching
-  the `PacDrive:3` names in MSME's `PacDriveMapping.json`). They are virtual: this program runs a USB/IP server on 127.0.0.1 and attaches its
-  devices to Windows through the [usbip-win2](https://github.com/vadimgrn/usbip-win2) driver (BSD-2-Clause, Microsoft-signed), so MSME's
-  HID code finds them like hardware and writes its lamp reports to them. Nothing in MSME is changed. The deck keys type the keys that MSME has wired
-  to the outputs (MSME reads its buttons from the keyboard). It can also write MSME's wiring for the boards (only on request, with a backup).
-  Some MSME builds have a *controller panel* link (TCP, JSON lines); that is still supported as an optional extra (off by default).
+- **MSME (MSME Link, recommended)**: the MSME player has a local WebSocket API (*Settings > External control*, off by default). Virtual PacDrive
+  connects to it, asks MSME which machine is loaded, and builds a profile for that machine: one key per button, with MSME's own caption,
+  colours that follow the button's name, the button's own picture (optional) and its real lamp state. A key press is a press on that MSME button;
+  extra keys do Next/Previous profile, Quick load/save, Mute and Pause. The first time, MSME asks you to allow the connection. Nothing in MSME is
+  changed and no driver is needed. Protocol: `PROTOCOL.md` of the MSME connectors kit.
+- **MSME (alternative, older builds without MSME Link)**: two virtual **Ultimarc PacDrive boards** (USB `D209:1500`, 16 outputs each, serial
+  numbers 3 and 4 by default, matching `PacDrive:3` in MSME's `PacDriveMapping.json`). This program runs a USB/IP server on 127.0.0.1 and attaches
+  its devices to Windows through the [usbip-win2](https://github.com/vadimgrn/usbip-win2) driver (BSD-2-Clause, Microsoft-signed), so MSME's HID
+  code finds them like hardware. The deck keys then type the keys MSME has wired to the outputs. Off by default.
 - **MFME**: a replacement `PacDrive64.dll` / `PacDrive32.dll` (C, in `shim\`) with the same exports as Ultimarc's SDK. MFME thinks it
   talks to two PacDrives (2 x 16 outputs = 32 keys); the lamp states reach this program through shared memory. The original DLL is kept
   as `<name>.original` and put back on removal.
@@ -41,9 +45,11 @@ offers a desktop icon and *start with Windows*, and adds the manuals to the Star
 SmartScreen asks for confirmation. Close the Elgato Stream Deck software first: only one program can own the deck (this program talks to
 the USB device directly and does not use Elgato's SDK).
 
-**MSME needs the USB driver** (usbip-win2, once; Windows asks for administrator permission). The installer carries it
-(`third_party\usbip-win2`, with its licence; `build\build.ps1` checks it against `SHA256.txt` before it goes into the installer) and installs it when the task *Install the USB driver for
-MSME* is ticked; the *Connections* page has an *Install USB driver...* button too. MFME does not need the driver.
+**MSME Link needs no driver**: in MSME choose *Settings > External control*, switch it on, start Virtual PacDrive and click *Allow* in MSME.
+The USB driver (usbip-win2, once; Windows asks for administrator permission) is only for MSME versions without MSME Link. The installer carries it
+(`third_party\usbip-win2`, with its licence; `build\build.ps1` checks it against `SHA256.txt` before it goes into the installer) and installs it when
+the task *Install the USB driver for older MSME versions* is ticked (not ticked by default); the *Connections* page has an *Install USB driver...* button too.
+MFME does not need the driver.
 
 The manual's chapters 4 to 8 walk through the first start, the keys, MSME and MFME.
 
@@ -65,8 +71,8 @@ Virtual PacDrive is installed or set to start with Windows on that machine, and 
 
 ### Tests
 
-About 400 tests: the USB/IP server and the virtual PacDrive (a bare USB/IP client stands in for the driver), the optional controller-link protocol
-against a fake MSME server (and against MSME's own server source when it is found at `MsmeSource`, see the test project), the engine, the deck renderer, the replacement DLL (a native test program calls it the way MFME does, for x64 and x86), the
+About 400 tests: the USB/IP server and the virtual PacDrive (a bare USB/IP client stands in for the driver), the MSME Link client and its engine integration
+against a fake MSME Link server written from `PROTOCOL.md`, the engine, the deck renderer, the replacement DLL (a native test program calls it the way MFME does, for x64 and x86), the
 window models and the windows themselves (Avalonia headless), the Dutch/English texts, and the manuals (links, pictures, every button
 name checked against the program's own texts, both languages kept in step).
 

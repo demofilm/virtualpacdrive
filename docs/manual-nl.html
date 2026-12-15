@@ -10,7 +10,7 @@
 
 <header class="top">
   <div class="inner">
-    <span class="brand">Virtual PacDrive <small>handleiding · versie 1.1</small></span>
+    <span class="brand">Virtual PacDrive <small>handleiding · versie 1.2</small></span>
     <a href="manual-en.html" hreflang="en" lang="en">English</a>
   </div>
 </header>
@@ -43,14 +43,14 @@ aanzet, en een druk op een toets doet wat die knop doet.</p>
 <!-- ============================================================== 1 -->
 <h2 id="s1">1. Hoe het werkt</h2>
 
-<p>Een fruitkast-emulator kan een echt bedieningspaneel aansturen: lampen aan en uit, en knoppen die je indrukt. In een echte kast
-gebruik je daarvoor een Ultimarc PacDrive (de lampen). Virtual PacDrive doet zich naar de emulator voor als <strong>twee PacDrives van
-elk 16 uitgangen</strong> - samen 32 kanalen, precies genoeg voor de 32 toetsen van een Stream Deck XL. MSME ziet ze als echte PacDrive-borden op USB (virtuele USB-apparaten die
-Virtual PacDrive op Windows aansluit); MFME krijgt ze via een vervangende PacDrive-DLL.</p>
+<p>Een fruitkast-emulator kan een echt bedieningspaneel aansturen: lampen aan en uit, en knoppen die je indrukt. Virtual PacDrive laat een <strong>Stream Deck XL</strong> dat paneel zijn.
+Nieuwere versies van MSME verbinden rechtstreeks (<strong>MSME Link</strong>): Virtual PacDrive kent dan de knoppen van de geladen machine, hun lampen en hun plaatjes, en drukt de knoppen van MSME zelf in.
+Voor MFME, en voor oudere MSME, doet Virtual PacDrive zich voor als <strong>twee PacDrives van elk 16 uitgangen</strong> - samen 32 kanalen, precies genoeg voor de 32 toetsen van een Stream Deck XL.
+Oudere MSME ziet ze als echte PacDrive-borden op USB (virtuele USB-apparaten die Virtual PacDrive op Windows aansluit); MFME krijgt ze via een vervangende PacDrive-DLL.</p>
 
 <div class="flow" role="img" aria-label="Schema: MSME en MFME praten met Virtual PacDrive, dat de Stream Deck XL aanstuurt">
   <div class="node emu" style="grid-row:1;grid-column:1">MSME</div>
-  <div class="wire" style="grid-row:1;grid-column:2">virtuele USB-PacDrives<br>lampen ➜ &nbsp;⟵ toets typen</div>
+  <div class="wire" style="grid-row:1;grid-column:2">MSME Link, of virtuele USB-PacDrives<br>lampen ➜ &nbsp;⟵ knoppen</div>
   <div class="node core">Virtual PacDrive<small>2 × 16 kanalen</small></div>
   <div class="wire usb">USB</div>
   <div class="node deck">Stream Deck XL<small>32 toetsen</small></div>
@@ -59,29 +59,29 @@ Virtual PacDrive op Windows aansluit); MFME krijgt ze via een vervangende PacDri
 </div>
 
 <ul>
-  <li><strong>Lampen.</strong> De emulator zet lamp 3 aan: de toets met kanaal 3 licht op in zijn eigen kleur. Gaat de lamp uit, dan wordt
+  <li><strong>Lampen.</strong> De emulator zet een lamp aan: de toets die bij die lamp hoort licht op in zijn eigen kleur. Gaat de lamp uit, dan wordt
     de toets gedimd (niet helemaal donker, zodat je de naam kunt blijven lezen).</li>
-  <li><strong>Knoppen.</strong> Je drukt op een toets. Virtual PacDrive typt de toetsenbordtoets die je bij die knop hebt ingesteld in de emulator
-    (een PacDrive heeft alleen uitgangen: de knoppen van MSME en MFME zijn toetsenbordtoetsen).</li>
-  <li><strong>Namen en kleuren.</strong> Een PacDrive kent alleen aan en uit. De namen en kleuren van de knoppen staan daarom in Virtual
-    PacDrive zelf, per machine in een <em>profiel</em>. Je kiest ze één keer; met de pipet (<b class="ui">Kies van scherm</b>) neem je een kleur gewoon
+  <li><strong>Knoppen.</strong> Je drukt op een toets. Via MSME Link drukt Virtual PacDrive die knop in MSME zelf in. Anders typt het de toetsenbordtoets die je bij die knop hebt ingesteld
+    (een PacDrive heeft alleen uitgangen: de knoppen van MFME en van oudere MSME zijn toetsenbordtoetsen).</li>
+  <li><strong>Namen en kleuren.</strong> Met MSME Link maakt het programma voor elke machine die je laadt een <em>profiel</em>: de namen van de knoppen komen van MSME, de kleuren worden op naam gekozen, en het kan zelfs de eigen knopplaatjes van MSME tonen.
+    Een PacDrive kent alleen aan en uit; bij MFME (en oudere MSME) staan de namen en kleuren daarom in Virtual PacDrive zelf, per machine in een profiel. Je kiest ze één keer; met de pipet (<b class="ui">Kies van scherm</b>) neem je een kleur gewoon
     over uit de layout van de machine op je scherm.</li>
 </ul>
 
 <div class="box note">
-  <span class="title">Toets en kanaal zijn twee dingen</span>
-  Een <em>kanaal</em> (0-31) is het nummer van de lamp en de knop in de emulator. Een <em>toets</em> is een plek op de Stream Deck.
-  Jij bepaalt welk kanaal bij welke toets hoort. Kanaal 0-15 is PacDrive 1, kanaal 16-31 is PacDrive 2.
+  <span class="title">Toets, kanaal en MSME-knop zijn drie dingen</span>
+  Een <em>toets</em> is een plek op de Stream Deck. Een <em>kanaal</em> (0-31) is het nummer van een lamp op een PacDrive (MFME, en MSME via USB). Met MSME Link gebruikt een toets
+  de eigen knop- en lampnummers van MSME. Jij bepaalt wat bij welke toets hoort. Kanaal 0-15 is PacDrive 1, kanaal 16-31 is PacDrive 2.
 </div>
 
 <!-- ============================================================== 2 -->
 <h2 id="s2">2. Wat heb je nodig?</h2>
 
 <ul>
-  <li><strong>Windows 10 of 11</strong> (64-bit). Voor MSME heeft Windows één keer een klein USB-stuurprogramma nodig (<i class="ext">usbip-win2</i>, het zit bij het installatieprogramma; Windows vraagt om beheerdersrechten om het te installeren).</li>
+  <li><strong>Windows 10 of 11</strong> (64-bit). Alleen voor een MSME zonder MSME Link heeft Windows één keer een klein USB-stuurprogramma nodig (<i class="ext">usbip-win2</i>, het zit bij het installatieprogramma; Windows vraagt om beheerdersrechten om het te installeren).</li>
   <li>Een <strong>Stream Deck XL</strong> aan de USB-poort. Het programma is gebouwd voor de XL (8 × 4 toetsen); andere modellen kunnen
     werken, maar zijn niet getest.</li>
-  <li><strong>MSME</strong> (elke versie die een PacDrive ondersteunt; er wordt niets in MSME veranderd) en/of <strong>MFME</strong> v20 (64-bit of 32-bit).</li>
+  <li><strong>MSME</strong> - een recente versie met <i class="ext">Instellingen &gt; Externe bediening</i> (MSME Link), of elke versie die een PacDrive ondersteunt (er wordt niets in MSME veranderd) - en/of <strong>MFME</strong> v20 (64-bit of 32-bit).</li>
 </ul>
 
 <div class="box warn">
@@ -95,12 +95,12 @@ Virtual PacDrive op Windows aansluit); MFME krijgt ze via een vervangende PacDri
 <h2 id="s3">3. Installeren</h2>
 
 <ol class="steps">
-  <li>Start <code>VirtualPacDrive-Setup-1.1.0.exe</code>. Windows kan een waarschuwing tonen (<i class="ext">Windows heeft uw pc beschermd</i>) omdat het
+  <li>Start <code>VirtualPacDrive-Setup-1.2.0.exe</code>. Windows kan een waarschuwing tonen (<i class="ext">Windows heeft uw pc beschermd</i>) omdat het
     installatieprogramma niet digitaal is ondertekend. Kies <i class="ext">Meer info</i> en dan <i class="ext">Toch uitvoeren</i>.</li>
   <li>Kies de taal van het installatieprogramma. Het vraagt of je voor alle gebruikers installeert of voor jezelf. Kies je <i class="ext">Installeer voor mij alleen</i>, dan heb je geen beheerdersrechten nodig
     en komt het programma in <code>%LocalAppData%\Programs\Virtual PacDrive</code>.</li>
   <li>Vink aan wat je wilt: een snelkoppeling op het bureaublad, en/of dat het programma <em>met Windows start</em> (in het systeemvak, zonder venster).
-    Je kunt dit later veranderen bij <b class="ui">Instellingen</b>. Laat <i class="ext">Installeer het USB-stuurprogramma voor MSME</i> aangevinkt als je MSME gebruikt: Windows vraagt dan één keer om beheerdersrechten.</li>
+    Je kunt dit later veranderen bij <b class="ui">Instellingen</b>. Vink <i class="ext">Installeer het USB-stuurprogramma voor MSME</i> alleen aan als je MSME geen MSME Link heeft (zie <a href="#s7-3">7.3</a>): Windows vraagt dan één keer om beheerdersrechten.</li>
   <li>Laat <i class="ext">Start Virtual PacDrive</i> aangevinkt: het programma opent met een welkomstkaart die de eerste stappen laat zien.</li>
 </ol>
 
@@ -125,12 +125,12 @@ Virtual PacDrive alleen voor jezelf, dan mag het verwijderprogramma die map niet
 
 <ol class="steps">
   <li><strong>Sluit de Stream Deck XL aan</strong> en sluit het Stream Deck-programma van Elgato af. Onderin het venster springt <em>Stream Deck</em> op groen.</li>
-  <li><strong>MSME:</strong> start Virtual PacDrive: het sluit twee virtuele PacDrives aan op Windows. MSME vindt ze vanzelf en de status <em>MSME</em> wordt groen.
-    Heeft MSME de toetsbedrading nog niet? Sluit MSME, ga naar <b class="ui">Koppelingen</b> en druk op <b class="ui">Bedrading naar MSME schrijven…</b>. Zie <a href="#s7">MSME koppelen</a>.</li>
+  <li><strong>MSME:</strong> zet in MSME <i class="ext">Instellingen &gt; Externe bediening</i> aan en start Virtual PacDrive (de volgorde maakt niet uit). Klik in MSME op <i class="ext">Toestaan</i> als het vraagt (alleen de eerste keer).
+    Laad een machine: de toetsen volgen hem en de status <em>MSME</em> wordt groen. Een oudere MSME zonder Externe bediening? Zie <a href="#s7-3">Alternatief: virtuele USB-PacDrives</a>. Meer bij <a href="#s7">MSME koppelen</a>.</li>
   <li><strong>MFME:</strong> ga naar <b class="ui">Koppelingen</b>, kies de map van MFME (<b class="ui">MFME zoeken</b>) en druk op <b class="ui">Vervangende DLL installeren</b>.
     Zet PacDrive aan in MFME. Zie <a href="#s8">MFME koppelen</a>.</li>
   <li><strong>Geef de toetsen hun namen en kleuren</strong> op de pagina <b class="ui">Paneel</b>: klik op een toets, kies een kant-en-klare knop
-    (HOLD 1, START, HELD, NEEM METER, NEEM CLUB, UITBETALEN, INZET …) of typ een eigen naam, en kies de kleur. Zie <a href="#s6">De toetsen instellen</a>.</li>
+    (HOLD 1, START, HELD, NEEM METER, NEEM CLUB, UITBETALEN, INZET …) of typ een eigen naam, en kies de kleur. Met MSME Link wordt het profiel van de machine voor je gemaakt; dit is om het aan te passen. Zie <a href="#s6">De toetsen instellen</a>.</li>
   <li><strong>Start de machine.</strong> De toetsen lichten op met de lampen en een druk op een toets speelt de knop. Gaat er iets mis, kijk dan bij
     <a href="#s10">Diagnose</a> en <a href="#s11">Als iets niet werkt</a>.</li>
 </ol>
@@ -257,21 +257,24 @@ Een naam die niet in de lijst staat, typ je gewoon zelf.</p>
 <table>
   <thead><tr><th>Bij indrukken</th><th>Wat het doet</th></tr></thead>
   <tbody>
-    <tr><td><b class="ui">Volg het profiel (knop of toets)</b></td><td>Normaal. In een MSME-profiel drukt de toets de paneelknop van zijn kanaal in; in een toetsenbordprofiel typt hij de toetsenbordtoets.</td></tr>
+    <tr><td><b class="ui">Volg het profiel (knop of toets)</b></td><td>Normaal. In een MSME-profiel drukt de toets de MSME-knop in die erop staat (via MSME Link); in een toetsenbordprofiel, of zonder MSME Link, typt hij de toetsenbordtoets.</td></tr>
     <tr><td><b class="ui">Niets (alleen een lamp)</b></td><td>De toets toont alleen zijn lamp; indrukken doet niets.</td></tr>
     <tr><td><b class="ui">Altijd de toetsenbordtoets typen</b></td><td>Typt de toetsenbordtoets, wat het profiel ook zegt.</td></tr>
-    <tr><td><b class="ui">Altijd de MSME-paneelknop indrukken</b></td><td>Stuurt de paneelknop van het kanaal naar MSME, wat het profiel ook zegt.</td></tr>
+    <tr><td><b class="ui">Altijd de MSME-knop indrukken (MSME Link)</b></td><td>Drukt de MSME-knop hieronder in via MSME Link, wat het profiel ook zegt.</td></tr>
     <tr><td><b class="ui">Volgend profiel</b> / <b class="ui">Vorig profiel</b></td><td>Schakelt het hele paneel naar het volgende of vorige profiel (op alfabet).</td></tr>
     <tr><td><b class="ui">Ga naar een profiel…</b></td><td>Schakelt naar het profiel dat je kiest.</td></tr>
     <tr><td><b class="ui">Helderder</b> / <b class="ui">Donkerder</b></td><td>Maakt het hele paneel 10% helderder of donkerder.</td></tr>
-    <tr><td><b class="ui">Lampentest</b></td><td>Laat alle toetsen oplichten en daarna een lichtje langs ze lopen.</td></tr>
+    <tr><td><b class="ui">Lampentest</b></td><td>Laat alle toetsen oplichten en laat dan een lichtje langs ze lopen.</td></tr>
+    <tr><td><b class="ui">MSME iets laten doen (MSME Link)</b></td><td>Pauze, geluid uit, snel opslaan of snel laden in MSME (kies bij <b class="ui">Wat MSME moet doen</b>).</td></tr>
   </tbody>
 </table>
 
-<p>Voor de gewone knoppen kom je daarna vier instellingen tegen:</p>
+<p>Voor de gewone knoppen kom je daarna meer instellingen tegen:</p>
 <ul>
-  <li><b class="ui">Kanaal (MSME-paneelknop en lamp / PacDrive-uitgang)</b>: het kanaal 0-31 van deze toets. Onder het vak staat wat dat betekent, bijvoorbeeld
-    <em>MSME: kanaal 12. MFME: PacDrive 1, uitgang 12</em>. Kanaal 0-15 is PacDrive 1, kanaal 16-31 PacDrive 2. MFME telt zelf soms vanaf 1: dan is het nummer dat je in MFME ziet één hoger.</li>
+  <li><b class="ui">MSME-knopnummer (MSME Link)</b> en <b class="ui">MSME-lampnummer (MSME Link)</b>: de nummers die MSME aan de knop en zijn lamp geeft in de geladen layout (het zijn niet dezelfde nummers). Het profiel dat MSME Link maakt heeft ze ingevuld;
+    -1 betekent geen. Vink <b class="ui">MSME's plaatje van deze knop op de toets tonen</b> aan om het eigen plaatje van MSME van de knop op de toets te tekenen (aan en uit).</li>
+  <li><b class="ui">PacDrive-kanaal (lamp van MSME's virtuele USB-PacDrive / MFME)</b>: het kanaal 0-31 van deze toets, voor de lampen van MFME en van MSME via USB. Onder het vak staat wat dat betekent, bijvoorbeeld
+    <em>PacDrive 1, uitgang 12 (geteld vanaf 0; telt MFME vanaf 1, tel er dan één bij op). Kanaal 12.</em> Kanaal 0-15 is PacDrive 1, kanaal 16-31 PacDrive 2. MFME telt zelf soms vanaf 1: dan is het nummer dat je in MFME ziet één hoger.</li>
   <li><b class="ui">Toetsenbordtoets</b>: klik in het vak en druk op de toets die je wilt (eventueel met <kbd>Ctrl</kbd>, <kbd>Alt</kbd> of <kbd>Shift</kbd> erbij). <b class="ui">Wissen</b> maakt het vak leeg.
     MSME accepteert F-toetsen, <kbd>Esc</kbd> en <kbd>Enter</kbd> niet als kasttoets; kies je er zo een, dan waarschuwt het programma.</li>
   <li><b class="ui">Hoe lang de knop ingedrukt blijft</b>: <em>Vasthouden</em> (ingedrukt zolang jij de toets vasthoudt, zoals een echte knop), <em>Korte tik</em> (één korte druk, hoe lang je ook drukt; de duur stel je in)
@@ -300,6 +303,8 @@ Zet daarvoor ook <b class="ui">Schakel van profiel op basis van het actieve vens
 
 <p>Het standaardprofiel heeft vier hulptoetsen rechtsonder: <strong>VORIG PROFIEL</strong>, <strong>VOLGEND PROFIEL</strong>, <strong>LICHT -</strong> en <strong>LICHT +</strong> (helderheid van de hele Stream Deck).</p>
 
+<p>Met MSME Link wordt voor elke machine die je in MSME laadt een profiel gemaakt, en het paneel schakelt er vanzelf naartoe: zie <a href="#s7-2">7.2</a>.</p>
+
 <h4>Uitproberen zonder Stream Deck: <b class="ui">Spelen</b></h4>
 <p>In de stand <b class="ui">Spelen</b> werkt een klik op een toets in het venster als een druk op de Stream Deck. Toetsenbordtoetsen worden alleen getypt als MFME of MSME het actieve venster is
 (zie <a href="#s8">MFME koppelen</a>), dus gebruik daarvoor het echte paneel.</p>
@@ -307,18 +312,51 @@ Zet daarvoor ook <b class="ui">Schakel van profiel op basis van het actieve vens
 <!-- ============================================================== 7 -->
 <h2 id="s7">7. MSME koppelen</h2>
 
-<p>MSME zoekt PacDrive-borden op USB. Virtual PacDrive sluit daarom <strong>twee virtuele PacDrive-borden</strong> aan op Windows (fabrikant Ultimarc, productnummer <code>D209:1500</code>, net als de echte).
+<p>Nieuwere versies van MSME hebben een eigen koppeling voor andere programma's, <strong>MSME Link</strong>. Daarmee kent Virtual PacDrive de geladen machine, zijn knoppen, de lampen die branden en hoe de knoppen eruitzien,
+en drukt het de knoppen van MSME rechtstreeks in: geen toetsenbordtoetsen, geen USB-stuurprogramma, geen toetsbedrading. MSME Link staat in MSME uit totdat je het aanzet. Oudere versies van MSME hebben geen MSME Link: daarvoor kan Virtual PacDrive zich als PacDrive-borden op USB voordoen (<a href="#s7-3">7.3</a>).
+Alles blijft op deze pc.</p>
+
+<figure>
+  <img src="images/connections-nl.png" alt="De pagina Koppelingen met de onderdelen MSME Link, MSME via USB, MFME en Toetsenbord" width="1320" height="1530">
+  <figcaption>De pagina <b class="ui">Koppelingen</b>: bovenaan de drie statussen, dan MSME Link, MSME via USB (het alternatief met toetsbedrading), MFME (vervangende DLL) en het toetsenbord.</figcaption>
+</figure>
+
+<h3 id="s7-1">7.1 MSME Link (aanbevolen)</h3>
+<ol class="steps">
+  <li>Open in MSME <i class="ext">Instellingen &gt; Externe bediening</i> en zet het aan. MSME luistert dan alleen op deze pc; Virtual PacDrive vindt de poort zelf.</li>
+  <li>Start Virtual PacDrive (de volgorde maakt niet uit) en open de pagina <b class="ui">Koppelingen</b>. Het blok <em>MSME Link (aanbevolen)</em> staat aan (<b class="ui">Verbinden met MSME via MSME Link</b>) en zegt
+    <q class="msg">MSME vraagt of dit programma mag koppelen. Klik in MSME op Toestaan (maar één keer nodig).</q></li>
+  <li>Klik in MSME op <i class="ext">Toestaan</i>. Het blok zegt nu <q class="msg">Verbonden met MSME … Machine: … (… knoppen).</q> en de status <em>MSME</em> wordt groen. De volgende keer vraagt MSME het niet meer.</li>
+  <li>Laad een machine in MSME: Virtual PacDrive maakt er een profiel voor en zet het op de Stream Deck (<a href="#s7-2">7.2</a>).</li>
+</ol>
+
+<div class="box note">
+  <span class="title">Eén keer toestaan, alleen lokaal</span>
+  MSME vraagt één keer of dit programma mag koppelen en geeft het dan een geheim. Virtual PacDrive bewaart dat geheim in een eigen klein bestand (<code>msme-link.json</code>) en toont het nooit, schrijft het niet in het logboek en zet het niet in de diagnose.
+  <b class="ui">Toestemming intrekken</b> vergeet het: MSME vraagt het bij de volgende verbinding opnieuw. Per ongeluk op <i class="ext">Weigeren</i> gedrukt? Druk op <b class="ui">Nu verbinden</b> om opnieuw gevraagd te worden.
+  Bij <b class="ui">Poort</b> kun je een poort invullen als MSME zegt dat het een andere gebruikt (0 = automatisch).
+</div>
+
+<h3 id="s7-2">7.2 Wat er voor elke machine wordt gemaakt</h3>
+<p>Zodra MSME een machine laadt (en elke keer dat je een andere laadt) schakelt Virtual PacDrive naar <em>het profiel van die machine</em>; is er nog geen, dan maakt het er een en bewaart het:</p>
+<ul>
+  <li>Eén toets per knop van de layout, in de volgorde van MSME (maximaal 32), met de namen van MSME (selectievakjes zijn instellingen, geen knoppen, en blijven weg). De kleuren worden op naam gekozen: HOLD geel, START groen, COLLECT cyaan enzovoort; muntknoppen zijn amber.</li>
+  <li>Elke toets drukt <em>zijn eigen MSME-knop</em> in en wordt verlicht door <em>zijn eigen MSME-lamp</em>. Heeft MSME een toetsenbordtoets voor de knop, dan wordt die ook bewaard, als noodoplossing voor als MSME Link niet verbonden is.</li>
+  <li>Met <b class="ui">De knopplaatjes van MSME op de toetsen tonen</b> (standaard aan) toont een toets waarvan de knop een plaatje heeft in de layout dat plaatje, verlicht zolang de lamp brandt en anders uit.
+    Zet het uit voor effen gekleurde toetsen met een naam.</li>
+  <li>De vrije toetsen rechtsonder krijgen hulptoetsen: <strong>PAUSE</strong>, <strong>MUTE</strong>, <strong>QUICK SAVE</strong>, <strong>QUICK LOAD</strong> en de twee profieltoetsen. Welke passen hangt af van het aantal knoppen van de machine.</li>
+  <li>Het profiel krijgt de naam van de machine. Het wordt één keer gemaakt: pas namen, kleuren of volgorde aan zoals je wilt (<a href="#s6">6</a>), het wordt niet opnieuw gemaakt. Laad je dezelfde machine later weer, dan komt zijn eigen profiel terug.</li>
+</ul>
+<p>Wil je dit niet? Zet <b class="ui">De machine volgen: naar het profiel ervan schakelen (en er een maken) als MSME een machine laadt</b> uit: dan blijven je eigen profielen zoals ze zijn.
+Zolang MSME het venster op de voorgrond is, nemen de oudere <em>MSME</em>-profielen het paneel niet terug van het profiel van de machine.</p>
+
+<h3 id="s7-3">7.3 Alternatief: virtuele USB-PacDrives (oudere MSME)</h3>
+<p>Alleen voor versies van MSME zonder MSME Link. MSME zoekt PacDrive-borden op USB. Virtual PacDrive sluit daarom <strong>twee virtuele PacDrive-borden</strong> aan op Windows (fabrikant Ultimarc, productnummer <code>D209:1500</code>, net als de echte).
 MSME vindt ze op dezelfde manier als echte borden en schrijft zijn lampen ernaartoe; Virtual PacDrive toont die lampen op de Stream Deck. De knoppen gaan andersom: een druk op een toets typt de toetsenbordtoets die MSME aan die uitgang heeft gekoppeld.
 Er wordt niets in MSME veranderd en de volgorde van opstarten maakt niet uit. Alles blijft op deze pc.</p>
 
 <p>Hiervoor heeft Windows een klein stuurprogramma nodig (<i class="ext">usbip-win2</i>, een ondertekend stuurprogramma onder de BSD-2-licentie) dat de virtuele borden tot echte USB-apparaten maakt. Dat installeer je één keer.</p>
 
-<figure>
-  <img src="images/connections-nl.png" alt="De pagina Koppelingen met de onderdelen MSME, MFME en Toetsenbord" width="1320" height="1530">
-  <figcaption>De pagina <b class="ui">Koppelingen</b>: bovenaan de drie statussen, dan MSME (virtuele PacDrives en toetsbedrading), MFME (vervangende DLL) en het toetsenbord.</figcaption>
-</figure>
-
-<h3 id="s7-1">7.1 Verbinden</h3>
 <ol class="steps">
   <li>Open de pagina <b class="ui">Koppelingen</b>. Staat er <q class="msg">Het USB-stuurprogramma (usbip-win2) is niet geïnstalleerd…</q>, druk dan op <b class="ui">USB-stuurprogramma installeren…</b> en sta het toe in het venster van Windows.
     (Het installatieprogramma van Virtual PacDrive heeft dit normaal al gedaan.)</li>
@@ -336,7 +374,7 @@ Er wordt niets in MSME veranderd en de volgorde van opstarten maakt niet uit. Al
   (<code>127.0.0.1</code>, poort 3240). Aansluiten en weghalen van de borden vraagt geen beheerdersrechten; alleen het installeren van het stuurprogramma doet dat, één keer.
 </div>
 
-<h3 id="s7-2">7.2 Toetsbedrading: welke toets hoort bij welke uitgang</h3>
+<h3 id="s7-4">7.4 Toetsbedrading: welke toets hoort bij welke uitgang</h3>
 <p>MSME drukt een knop in door de toetsenbordtoets in te drukken die bij de uitgang hoort. Die koppeling uitgang → toets heet de <em>bedrading</em> en staat in een bestand van MSME.
 <strong>Heeft MSME de bedrading van jouw kast al</strong> (voor een echte PacDrive met hetzelfde serienummer, bijvoorbeeld <code>PacDrive:3</code>), dan hoef je niets te doen:
 druk op <b class="ui">Profiel maken van de MSME-toetsbedrading</b>. Dat maakt een profiel met dezelfde kanalen en toetsen en geeft elke toets de naam die er normaal bij hoort
@@ -356,11 +394,7 @@ druk op <b class="ui">Profiel maken van de MSME-toetsbedrading</b>. Dat maakt ee
   worden overgeslagen en genoemd.
 </div>
 
-<h4>Optioneel: het controllerpaneel van MSME</h4>
-<p>Een paar MSME-versies hebben <i class="ext">Instellingen &gt; Controllerpaneel</i>. Heeft de jouwe dat, dan kan Virtual PacDrive daar ook mee verbinden (<b class="ui">Optioneel: ook verbinden met het controllerpaneel van MSME</b>, onderin het MSME-blok;
-poort en sleutel worden uit de instellingen van MSME gelezen). De meeste MSME-versies hebben het niet en hebben het niet nodig: de USB-route hierboven werkt met elke MSME.</p>
-
-<h3 id="s7-3">7.3 De Nederlandse kast</h3>
+<h3 id="s7-5">7.5 De Nederlandse kast</h3>
 <p>Het profiel <em>Nederlandse kast (MSME)</em> gebruikt de kanalen die een echte PacDrive-kast in MSME gewoonlijk heeft, zodat een machine die al zo is ingesteld gewoon blijft werken:</p>
 <table>
   <thead><tr><th>Toets</th><th>Kanaal</th><th>Toets in MSME / toetsenbord</th></tr></thead>
@@ -377,9 +411,9 @@ poort en sleutel worden uit de instellingen van MSME gelezen). De meeste MSME-ve
 <p>Heeft jouw kast meer knoppen (bijvoorbeeld WISSEL, RISICO en STOP), maak ze dan met een kant-en-klare knop, geef ze een kanaal en een toets, en schrijf de bedrading opnieuw.</p>
 
 <div class="box note">
-  <span class="title">Kleuren en namen uit de layout</span>
-  Het protocol van MSME vertelt Virtual PacDrive alleen <em>welke lampen aan zijn</em>, niet welke kleur of naam de knop in de layout heeft. Die kies je dus zelf, één keer per machine
-  (<a href="#s6-3">6.3</a>): met de pipet neem je de kleur rechtstreeks uit de layout over.
+  <span class="title">Kleuren en namen</span>
+  Met MSME Link krijgt Virtual PacDrive de namen (en, als je wilt, de plaatjes) van MSME. De PacDrive-route van oudere MSME en van MFME vertelt alleen <em>welke lampen aan zijn</em>, niet welke kleur of naam de knop in de layout heeft.
+  Die kies je dan zelf, één keer per machine (<a href="#s6-3">6.3</a>): met de pipet neem je de kleur rechtstreeks uit de layout over.
 </div>
 
 <!-- ============================================================== 8 -->
@@ -423,7 +457,8 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
 <ul>
   <li><b class="ui">Alleen typen als een van deze programma's het actieve venster is</b> (aan): toetsen worden alleen getypt als het venster op de voorgrond bij een van de namen in <b class="ui">Programma's / venstertitels</b> hoort
     (standaard <code>mfme;msme</code>). Zo komt er nooit per ongeluk een <kbd>Spatie</kbd> in je e-mail terecht.</li>
-  <li><b class="ui">Typ de toets als het controllerpaneel van MSME niet verbonden is</b> (aan): MSME leest zijn knoppen van het toetsenbord, dus laat dit aan staan; alleen als je het optionele controllerpaneel van MSME gebruikt gaan de knoppen via die koppeling zolang die er is.</li>
+  <li><b class="ui">Typ de toets als MSME Link niet verbonden is</b> (aan): een toets die normaal een MSME-knop via MSME Link indrukt, wordt op het toetsenbord getypt zolang MSME Link uit staat of niet verbonden is, als de toets een toetsenbordtoets heeft.
+    MSME leest zijn toetsen toch van het toetsenbord, dus de toetsen blijven werken; alleen de lampen en plaatjes volgen dan niet (tenzij de virtuele USB-PacDrives aan staan).</li>
   <li>Onderin staat het <em>Actief venster nu</em>: handig om te zien welke naam je in de lijst moet zetten.</li>
 </ul>
 
@@ -471,10 +506,10 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
 <ul>
   <li><strong>De 32 lampen</strong> tonen wat MSME en MFME aanzetten: oranje voor PacDrive 1 (kanaal 0-15), cyaan voor PacDrive 2 (16-31). Een lamp brandt hier ook als geen enkele toets dat kanaal gebruikt.
     Brandt hier iets en de toets niet, dan heeft die toets een ander kanaal.</li>
-  <li><strong>De tellers</strong> (<em>Knoppen naar het MSME-paneel gestuurd</em>, <em>toetsen getypt</em>, <em>niet verstuurde drukken</em>, <em>laatste melding</em>) lopen op als je drukt; zo zie je of een druk aankomt.</li>
+  <li><strong>De tellers</strong> (<em>Knoppen ingedrukt in MSME</em>, <em>toetsen getypt</em>, <em>niet verstuurde drukken</em>, <em>laatste melding</em>) lopen op als je drukt; zo zie je of een druk aankomt.</li>
   <li><b class="ui">Lampentest</b> laat alle toetsen oplichten en een lichtje langs ze lopen. Werkt dit, dan werkt de Stream Deck.</li>
   <li><b class="ui">MFME nabootsen</b>: zie <a href="#s8-1">8.1</a>. Het kan niet terwijl een echt programma de PacDrive-DLL gebruikt.</li>
-  <li><b class="ui">Diagnose kopiëren</b> zet alles wat ertoe doet op het klembord (versies, instellingen, status, logboek), klaar om in een e-mail te plakken. De MSME-sleutel zit er nooit bij.</li>
+  <li><b class="ui">Diagnose kopiëren</b> zet alles wat ertoe doet op het klembord (versies, instellingen, status, logboek), klaar om in een e-mail te plakken. Het geheim dat MSME Link aan dit programma gaf zit er nooit bij.</li>
   <li><b class="ui">Logboekmap openen</b> en het <b class="ui">Logboek</b> zelf: alles wat het programma deed, met tijd.</li>
 </ul>
 
@@ -495,6 +530,19 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
       <td>Het Elgato-programma schrijft ook naar de toetsen. Sluit het af (ook uit het systeemvak).</td>
     </tr>
     <tr>
+      <td>MSME: <q class="msg">Zoeken naar MSME … Draait het, met Instellingen &gt; Externe bediening aan?</q></td>
+      <td>MSME draait niet, is te oud voor MSME Link, of Externe bediening staat uit. Open in MSME <i class="ext">Instellingen &gt; Externe bediening</i> en zet het aan. De poort wordt zelf gevonden; vul alleen een poort in bij <b class="ui">Poort</b>
+        als MSME zegt dat het een andere gebruikt. Druk dan op <b class="ui">Nu verbinden</b>. Is je MSME te oud? Gebruik <a href="#s7-3">7.3</a>.</td>
+    </tr>
+    <tr>
+      <td>MSME: <q class="msg">wacht tot je in MSME op Toestaan klikt</q></td>
+      <td>MSME toont een vraag (misschien achter een ander venster): klik op <i class="ext">Toestaan</i>. Virtual PacDrive blijft gewoon wachten.</td>
+    </tr>
+    <tr>
+      <td>MSME: <q class="msg">MSME weigerde de verbinding</q></td>
+      <td>Je klikte in MSME op <i class="ext">Weigeren</i>, of Externe bediening staat uit. Druk op <b class="ui">Nu verbinden</b> om opnieuw gevraagd te worden, of op <b class="ui">Toestemming intrekken</b> om opnieuw te beginnen.</td>
+    </tr>
+    <tr>
       <td>MSME: <q class="msg">USB-stuurprogramma (usbip-win2) niet geïnstalleerd</q></td>
       <td>Druk op <b class="ui">USB-stuurprogramma installeren…</b> op de pagina <b class="ui">Koppelingen</b> en sta het toe. Is het installatieprogramma van Virtual PacDrive zonder het stuurprogramma gedraaid, dan voeg je het zo achteraf toe.</td>
     </tr>
@@ -509,7 +557,7 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
     </tr>
     <tr>
       <td>De lampen werken, maar een druk doet niets in MSME</td>
-      <td>MSME weet niet welke toets bij de uitgang hoort: schrijf de bedrading (<a href="#s7-2">7.2</a>) met MSME gesloten en start MSME opnieuw. Controleer dat de toets een kanaal en een toetsenbordtoets heeft en dat MSME het actieve venster is (<b class="ui">Programma's / venstertitels</b>
+      <td>Met MSME Link: de toets heeft een MSME-knopnummer nodig (een profiel dat MSME Link maakt heeft ze; een toets die je met de hand maakte niet: verwijder het profiel van de machine en laad de machine opnieuw om het opnieuw te laten maken). Via USB: MSME weet niet welke toets bij de uitgang hoort: schrijf de bedrading (<a href="#s7-4">7.4</a>) met MSME gesloten en start MSME opnieuw. Controleer dat de toets een kanaal en een toetsenbordtoets heeft en dat MSME het actieve venster is (<b class="ui">Programma's / venstertitels</b>
         op de pagina <b class="ui">Koppelingen</b>). Draait MSME als beheerder, dan moet Virtual PacDrive dat ook (<a href="#s8-3">8.3</a>).</td>
     </tr>
     <tr>
@@ -554,6 +602,7 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
   <tbody>
     <tr><td>Het programma</td><td><code>%LocalAppData%\Programs\Virtual PacDrive</code> (of <code>C:\Program Files\Virtual PacDrive</code> bij installeren voor alle gebruikers)</td></tr>
     <tr><td>Instellingen</td><td><code>%AppData%\VirtualPacDrive\config.json</code></td></tr>
+    <tr><td>De koppeling met MSME Link (een geheim: deel het niet)</td><td><code>%AppData%\VirtualPacDrive\msme-link.json</code></td></tr>
     <tr><td>Profielen (één bestand per profiel)</td><td><code>%AppData%\VirtualPacDrive\profiles\</code></td></tr>
     <tr><td>Logboek</td><td><code>%AppData%\VirtualPacDrive\logs\virtualpacdrive.log</code></td></tr>
     <tr><td>Aantal virtuele PacDrives (door de DLL gelezen)</td><td><code>%AppData%\VirtualPacDrive\shim.ini</code></td></tr>
@@ -577,16 +626,16 @@ gebruikt MFME voor een knop een andere toets, pas hem dan aan.</p>
 </table>
 
 <h3>Privacy</h3>
-<p>Virtual PacDrive praat alleen binnen deze pc: met MSME via een virtuele USB-verbinding op <code>127.0.0.1</code> (poort 3240, niet bereikbaar vanaf andere pc's) en met de Stream Deck via USB. Het stuurt niets naar internet en vraagt niets op.
-Er is geen account en er zijn geen gebruiksgegevens. Het verandert niets in MSME, behalve het bedradingsbestand als je daarom vraagt (met reservekopie).</p>
+<p>Virtual PacDrive praat alleen binnen deze pc: met MSME via MSME Link (een verbinding op <code>127.0.0.1</code>, alleen deze pc) of via een virtuele USB-verbinding op <code>127.0.0.1</code> (poort 3240, niet bereikbaar vanaf andere pc's) en met de Stream Deck via USB. Het stuurt niets naar internet en vraagt niets op.
+Er is geen account en er zijn geen gebruiksgegevens. Het verandert niets in MSME, behalve het bedradingsbestand als je daarom vraagt (met reservekopie). MSME Link werkt pas nadat je in MSME op Toestaan hebt geklikt.</p>
 
 <!-- ============================================================== 13 -->
 <h2 id="s13">13. Beperkingen</h2>
 
 <ul>
-  <li><strong>Kleuren en namen</strong> komen niet uit de emulator (het PacDrive-protocol kent alleen aan en uit); je kiest ze zelf, per machine. De pipet maakt dat snel.</li>
-  <li><strong>MSME</strong> heeft het USB-stuurprogramma nodig (installeren vraagt één keer om beheerdersrechten). De knoppen zijn toetsenbordtoetsen: MSME accepteert geen F-toetsen, <kbd>Esc</kbd> of <kbd>Enter</kbd> als kasttoets. Windows kan een PacDrive-achtig apparaat tonen
-    in <i class="ext">Apparaatbeheer</i> zolang Virtual PacDrive draait; het verdwijnt als het programma sluit.</li>
+  <li><strong>Kleuren en namen</strong> komen via MSME Link van MSME (namen, en plaatjes als je wilt). Bij een PacDrive (MFME, oudere MSME) komen ze niet uit de emulator (het PacDrive-protocol kent alleen aan en uit); je kiest ze zelf, per machine. De pipet maakt dat snel.</li>
+  <li><strong>MSME</strong>: MSME Link vraagt een recente MSME met <i class="ext">Instellingen &gt; Externe bediening</i>. Voor oudere versies is het USB-stuurprogramma nodig (installeren vraagt één keer om beheerdersrechten) en zijn de knoppen toetsenbordtoetsen: MSME accepteert geen F-toetsen, <kbd>Esc</kbd> of <kbd>Enter</kbd> als kasttoets. Windows kan een PacDrive-achtig apparaat tonen
+    in <i class="ext">Apparaatbeheer</i> zolang de virtuele PacDrives aangesloten zijn; het verdwijnt als het programma sluit.</li>
   <li><strong>MFME</strong>: de lampen komen via de vervangende DLL, de knoppen via het toetsenbord. Wat MFME onder <i class="ext">PacDrive</i> aanbiedt en hoe het zijn lampen nummert, bepaalt MFME zelf.</li>
   <li>Toetsen worden alleen getypt in het actieve venster van een programma uit de lijst (standaard MFME en MSME) en niet in een programma dat als beheerder draait, tenzij Virtual PacDrive dat ook doet.</li>
   <li>Gebouwd voor de <strong>Stream Deck XL</strong> (8 × 4). Virtual PacDrive hoort niet bij Ultimarc, Elgato, MSME of MFME.</li>
@@ -596,7 +645,7 @@ Er is geen account en er zijn geen gebruiksgegevens. Het verandert niets in MSME
 
 <footer>
   Gemaakt door Claude (Anthropic) en demofilm.nl · vrij te gebruiken · ontwikkeld voor MSME en fruitemu.nl.<br>
-  Virtual PacDrive 1.1 · handleiding. Gebouwd met Avalonia, SkiaSharp en StreamDeckSharp. De vervangende DLL kent dezelfde functienamen als de Ultimarc PacDrive SDK.
+  Virtual PacDrive 1.2 · handleiding. Gebouwd met Avalonia, SkiaSharp en StreamDeckSharp. De vervangende DLL kent dezelfde functienamen als de Ultimarc PacDrive SDK.
 </footer>
 
 </body>

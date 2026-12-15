@@ -14,6 +14,7 @@
     <Border Grid.Row="1" Classes="card">
       <StackPanel Spacing="8">
         <TextBlock Classes="h2" Margin="0" Text="{loc:T diag.lamps}" />
+        <TextBlock Text="{Binding LinkLamps}" TextWrapping="Wrap" />
         <ItemsControl ItemsSource="{Binding Lamps}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

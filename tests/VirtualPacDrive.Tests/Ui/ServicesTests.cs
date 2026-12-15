@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using VirtualPacDrive.Core.Config;
 using VirtualPacDrive.Core.Deck;
 using VirtualPacDrive.Core.Link;
@@ -216,7 +216,7 @@ public class ServicesTests
             try
             {
                 Directory.CreateDirectory(home);
-                new AppConfig { LinkEnabled = false, AutoDetectMsme = false, MfmeEnabled = false }.Save(AppPaths.ConfigFile);
+                new AppConfig { LinkEnabled = false, MfmeEnabled = false }.Save(AppPaths.ConfigFile);
                 var host = AppHost.CreateDefault(new FakePlatform());
                 try
                 {
@@ -291,7 +291,7 @@ public class ServicesTests
             try
             {
                 Directory.CreateDirectory(home);
-                new AppConfig { LinkEnabled = false, AutoDetectMsme = false, MfmeEnabled = false, Language = "nl", MsmeFolder = msme }.Save(AppPaths.ConfigFile);
+                new AppConfig { LinkEnabled = false, MfmeEnabled = false, Language = "nl", MsmeFolder = msme }.Save(AppPaths.ConfigFile);
                 var host = AppHost.CreateDefault(new FakePlatform());
                 try
                 {

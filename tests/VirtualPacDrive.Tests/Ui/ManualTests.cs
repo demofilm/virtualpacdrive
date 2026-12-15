@@ -154,7 +154,7 @@ public partial class ManualTests
     public void The_channel_table_of_the_Dutch_cabinet_is_the_template(string language)
     {
         string html = Read(language);
-        int start = html.IndexOf("id=\"s7-3\"", StringComparison.Ordinal);
+        int start = html.IndexOf("id=\"s7-5\"", StringComparison.Ordinal);
         Assert.True(start > 0);
         int end = html.IndexOf("<h2", start, StringComparison.Ordinal);
         string section = html[start..end];

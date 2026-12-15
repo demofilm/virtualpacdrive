@@ -6,23 +6,15 @@ using VirtualPacDrive.Core.Util;
 
 namespace VirtualPacDrive.Core.Link;
 
-/// <summary>What MSME's settings say about the controller panel.</summary>
-/// <param name="SettingsFound">settings.json exists and could be read.</param>
-/// <param name="HasLinkFields">It has the ControllerLink* entries (an MSME without the controller panel feature has none).</param>
-public sealed record MsmeLinkSettings(bool SettingsFound, bool HasLinkFields, bool Enabled, int Port, string Key, string Path)
-{
-    public static MsmeLinkSettings NotFound(string path) => new(false, false, false, 7440, "", path);
-}
-
 /// <summary>One row of MSME's PacDriveMapping.json.</summary>
 public sealed record MsmeWire(string DeviceKey, int Channel, string ShortcutKey);
 
 public sealed record WireWriteResult(bool Written, int Count, string Path, string? BackupPath, IReadOnlyList<string> Skipped);
 
 /// <summary>
-/// Reads and writes the two MSME files this program cares about, both in MSME's data folder (%LocalAppData%\MSME):
-/// <c>settings.json</c> (is the controller panel on, which port, which key) and <c>PacDriveMapping.json</c>
-/// (which keyboard key each PacDrive / panel channel is wired to). Everything is tolerant: a missing or odd file is "not found",
+/// Reads and writes the MSME file this program cares about, in MSME's data folder (%LocalAppData%\MSME):
+/// <c>PacDriveMapping.json</c>
+/// (which keyboard key each PacDrive channel is wired to). Everything is tolerant: a missing or odd file is "not found",
 /// never an exception, and writing keeps every entry that is not ours.
 /// </summary>
 public static class MsmeFiles
@@ -30,45 +22,6 @@ public static class MsmeFiles
     public static string SettingsPath(string folder) => Path.Combine(folder, "settings.json");
 
     public static string MappingPath(string folder) => Path.Combine(folder, "PacDriveMapping.json");
-
-    /// <summary>The device key MSME files a panel's wiring under.</summary>
-    public static string DeviceKeyFor(string panelId) => $"controllerlink:{panelId}";
-
-    public static MsmeLinkSettings ReadLinkSettings(string folder)
-    {
-        string path = SettingsPath(folder);
-        try
-        {
-            if (!File.Exists(path))
-            {
-                return MsmeLinkSettings.NotFound(path);
-            }
-
-            using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8), new JsonDocumentOptions { AllowTrailingCommas = true });
-            var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return MsmeLinkSettings.NotFound(path);
-            }
-
-            bool hasEnabled = root.TryGetProperty("ControllerLinkEnabled", out var enabled);
-            bool hasPort = root.TryGetProperty("ControllerLinkPort", out var port);
-            bool hasKey = root.TryGetProperty("ControllerLinkKey", out var key);
-
-            return new MsmeLinkSettings(
-                true,
-                hasEnabled || hasPort || hasKey,
-                enabled.ValueKind == JsonValueKind.True,
-                port.ValueKind == JsonValueKind.Number && port.TryGetInt32(out int p) && p is >= 1 and <= 65535 ? p : 7440,
-                key.ValueKind == JsonValueKind.String ? key.GetString() ?? "" : "",
-                path);
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            Log.Warn($"MSME settings.json could not be read: {ex.Message}");
-            return MsmeLinkSettings.NotFound(path);
-        }
-    }
 
     public static IReadOnlyList<MsmeWire> ReadWiring(string folder)
     {
@@ -127,24 +80,12 @@ public static class MsmeFiles
         return result;
     }
 
-    /// <summary>The keys MSME currently has wired for our panel.</summary>
-    public static IReadOnlyList<(int Channel, string Key)> PanelKeys(string folder, string panelId) =>
-        [.. ReadWiring(folder).Where(w => w.DeviceKey == DeviceKeyFor(panelId)).Select(w => (w.Channel, w.ShortcutKey))];
-
     /// <summary>The device key MSME files a PacDrive under: its type and serial number.</summary>
     public static string DeviceKeyForPacDrive(string serial) => $"PacDrive:{serial}";
 
     /// <summary>
-    /// Replaces the wiring of our panel in MSME's PacDriveMapping.json by <paramref name="keys"/> (channel, key), keeping every
-    /// other device's entries as they are. MSME reads the file when the panel connects, so write it before connecting (or while MSME is closed).
-    /// The file as it was is kept as PacDriveMapping.json.vpd-original (the first time) and .vpd-backup (every time).
-    /// </summary>
-    public static WireWriteResult WritePanelWiring(string folder, string panelId, IEnumerable<(int Channel, string Key)> keys) =>
-        WriteWiring(folder, [(DeviceKeyFor(panelId), keys)]);
-
-    /// <summary>
     /// Replaces the wiring of each listed device (for a virtual PacDrive: <see cref="DeviceKeyForPacDrive"/>) by its (channel, key)
-    /// pairs, keeping every entry of any other device. Backups as for <see cref="WritePanelWiring"/>.
+    /// pairs, keeping every entry of any other device. The file as it was is kept as PacDriveMapping.json.vpd-original (the first time) and .vpd-backup (every time).
     /// </summary>
     public static WireWriteResult WriteWiring(string folder, IEnumerable<(string Device, IEnumerable<(int Channel, string Key)> Keys)> devices)
     {

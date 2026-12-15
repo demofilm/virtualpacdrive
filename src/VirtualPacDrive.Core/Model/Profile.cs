@@ -6,7 +6,7 @@ namespace VirtualPacDrive.Core.Model;
 /// <summary>What a deck key press is sent to by default.</summary>
 public enum InputTarget
 {
-    /// <summary>MSME: the key press travels over the controller link as "button n"; MSME presses the key wired to channel n.</summary>
+    /// <summary>MSME: a key press is sent over MSME Link as "press button n" (or typed, for a key without a link button).</summary>
     MsmeLink,
 
     /// <summary>Anything else (MFME, ...): the key press is typed on the keyboard.</summary>
@@ -48,6 +48,12 @@ public sealed class Profile
     /// <summary>Same, for the program's file name ("MFME"; "MSME Player").</summary>
     public string MatchProcess { get; set; } = "";
 
+    /// <summary>
+    /// The machine (layout name as MSME Link reports it) this profile was made for: when MSME loads it, this profile is switched to
+    /// (and when there is none, one is made). Empty = not tied to a machine.
+    /// </summary>
+    public string LinkGame { get; set; } = "";
+
     /// <summary>Always exactly <see cref="SlotCount"/> entries, null = an empty (black) key.</summary>
     public List<KeyDef?> Keys { get; set; } = EmptySlots();
 
@@ -60,6 +66,7 @@ public sealed class Profile
         Description ??= "";
         MatchTitle ??= "";
         MatchProcess ??= "";
+        LinkGame ??= "";
         Keys ??= EmptySlots();
         while (Keys.Count < SlotCount)
         {
@@ -78,6 +85,9 @@ public sealed class Profile
             key.Color = Rgb.TryParse(key.Color, out var c) ? c.ToHex() : "#FFD21F";
             key.TextColor = Rgb.TryParse(key.TextColor, out var t) ? t.ToHex() : "";
             key.TargetProfile ??= "";
+            key.LinkAction ??= "";
+            key.LinkButton = Math.Max(-1, key.LinkButton);
+            key.LinkLamp = Math.Max(-1, key.LinkLamp);
             key.Dim = Math.Clamp(key.Dim, 0, 100);
             key.PulseMs = Math.Clamp(key.PulseMs, 10, 5000);
             key.Channel = Math.Clamp(key.Channel, -1, 255);

@@ -83,11 +83,12 @@ public class ManualScreenshots
 
             Ui.Run(() =>
             {
-                using var ui = new UiHarness(withUsb: true, language: language,
+                using var ui = new UiHarness(withServer: true, withUsb: true, language: language,
+                    configureServer: server => server.GameJson = FakeMsmeLink.DefaultGame(32, "Fruit machine"),
                     deck: new SimulatedDeck(name: "Stream Deck XL"),
                     configure: c =>
                     {
-                        c.LinkEnabled = false;                // (the optional controller panel: most MSME builds have none)
+                        c.UsbEnabled = true;                  // (the alternative route is shown next to MSME Link)
                         c.MsmeFolder = msmeFolder;
                         c.MfmeFolder = mfmeFolder;
                         c.KeyTargets = "mfme;msme";

@@ -53,21 +53,19 @@ public static class DiagnosticsReport
         Line($"  keys wired in MSME for these boards: {usbWires.Count}");
         Line();
 
-        Line("[MSME controller link (optional)]");
-        Line($"  enabled: {config.LinkEnabled}   connected: {engine.Link.IsConnected}   {engine.Link.Status}");
-        var (port, token) = engine.ResolveLink();
-        Line($"  port used: {port}   key: {(token.Length > 0 ? "set" : "EMPTY")}   auto-detect: {config.AutoDetectMsme}");
-        var found = MsmeFiles.ReadLinkSettings(config.EffectiveMsmeFolder);
-        Line($"  MSME settings file: {(found.SettingsFound ? found.Path : "not found")}");
-        if (found.SettingsFound)
+        var link = engine.Link;
+        Line("[MSME Link]");
+        Line($"  enabled: {config.LinkEnabled}   status: {link.Status}{(link.Detail.Length > 0 ? " (" + link.Detail + ")" : "")}   port setting: {(config.LinkPort > 0 ? config.LinkPort.ToString() : "automatic")}");
+        Line($"  paired with MSME (secret kept): {engine.Identity.IsPaired}   auto profile: {config.LinkAutoProfile}   pictures: {config.LinkPictures}");
+        if (link.IsConnected)
         {
-            Line(found.HasLinkFields
-                ? $"  MSME says: controller panel {(found.Enabled ? "ON" : "OFF")}, port {found.Port}"
-                : "  MSME has no controller-panel settings: this MSME build has no controller link (use a build that has Settings > Controller panel)");
+            var game = link.Game;
+            Line($"  connected to MSME {link.PeerVersion} ({link.PeerEdition}) on port {link.Port}");
+            Line($"  machine: {(game.Loaded ? game.Name + " (" + game.Board + ")" : "none loaded")}   buttons: {game.Buttons.Count}   switches: {game.Switches.Count}");
+            var state = link.MachineState;
+            Line($"  state: running {state.Running}, paused {state.Paused}, speed {state.Speed}, muted {state.Muted}");
         }
 
-        var wiring = MsmeFiles.PanelKeys(config.EffectiveMsmeFolder, config.PanelId);
-        Line($"  keys wired in MSME for this panel: {wiring.Count}");
         Line($"  MSME running: {MsmeFiles.IsMsmeRunning()}");
         Line($"  presses sent over the link: {engine.LinkPressesSent}");
         Line();

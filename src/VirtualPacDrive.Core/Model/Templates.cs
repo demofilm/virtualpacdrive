@@ -7,7 +7,7 @@ public static class Templates
 
     public static IReadOnlyList<Template> All { get; } =
     [
-        new("nl-msme", "Dutch cabinet - MSME", "HOLD 1-4, HELD, START, INZET, NEEM METER, NEEM CLUB, UITBETALEN. Buttons go to MSME over the controller link.", () => Dutch(InputTarget.MsmeLink, "Dutch cabinet (MSME)")),
+        new("nl-msme", "Dutch cabinet - MSME", "HOLD 1-4, HELD, START, INZET, NEEM METER, NEEM CLUB, UITBETALEN. Buttons go to MSME over MSME Link.", () => Dutch(InputTarget.MsmeLink, "Dutch cabinet (MSME)")),
         new("nl-keyboard", "Dutch cabinet - keyboard (MFME)", "Same buttons, but pressing a key types the machine's keyboard key (for MFME and other programs).", () => Dutch(InputTarget.Keyboard, "Dutch cabinet (MFME keyboard)")),
         new("wiring", "Wiring test - 32 channels", "All 32 channels numbered 0-31, amber = PacDrive 1, cyan = PacDrive 2. For checking lamps and wiring.", WiringTest),
         new("empty", "Empty", "Nothing on the keys: build your own.", () => Empty("New profile", InputTarget.MsmeLink)),

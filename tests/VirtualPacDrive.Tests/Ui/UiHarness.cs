@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using VirtualPacDrive.Core.Deck;
 using VirtualPacDrive.Tests.Support;
 using VirtualPacDrive.UI;
@@ -18,10 +18,11 @@ internal sealed class UiHarness : IDisposable
     private readonly string _autostartKey = @"Software\VirtualPacDriveTests\" + Guid.NewGuid().ToString("N")[..8];
 
     public UiHarness(bool withServer = false, Action<VirtualPacDrive.Core.Config.AppConfig>? configure = null, string language = "en",
-        int serverPort = 0, string? serverVersion = null, string? serverKey = null, VirtualPacDrive.Core.Deck.SimulatedDeck? deck = null, bool withUsb = false)
+        int serverPort = 0, string? serverVersion = null, VirtualPacDrive.Core.Deck.SimulatedDeck? deck = null, bool withUsb = false,
+        Action<VirtualPacDrive.Tests.Support.FakeMsmeLink>? configureServer = null)
     {
         Loc.Instance.Apply(language);
-        Engine = new EngineHarness(withServer, configure, deck, serverPort: serverPort, serverVersion: serverVersion, serverKey: serverKey, withUsb: withUsb);
+        Engine = new EngineHarness(withServer, configure, deck, serverPort: serverPort, serverVersion: serverVersion, withUsb: withUsb, configureServer: configureServer);
         Platform = new FakePlatform();
         Host = new AppHost(Engine.Config, Engine.Store, Engine.Engine, Platform, Engine.Temp.Combine("config.json"))
         {

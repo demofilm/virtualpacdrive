@@ -1,4 +1,4 @@
-using VirtualPacDrive.Core.Deck;
+﻿using VirtualPacDrive.Core.Deck;
 using VirtualPacDrive.Core.Engine;
 using VirtualPacDrive.Core.Input;
 using VirtualPacDrive.Core.Model;
@@ -723,7 +723,7 @@ public class EngineProfileTests
     {
         using var temp = new TempDir();
         var store = new ProfileStore(temp.Path);
-        var config = new VirtualPacDrive.Core.Config.AppConfig { LinkEnabled = false, AutoDetectMsme = false, MsmeFolder = temp.Combine("m") };
+        var config = new VirtualPacDrive.Core.Config.AppConfig { LinkEnabled = false, MsmeFolder = temp.Combine("m") };
         var deck = new SimulatedDeck();
         using var engine = new PanelEngine(config, store, deck, shared: null, sender: new FakeKeySender(), foreground: () => null);
         engine.Start();

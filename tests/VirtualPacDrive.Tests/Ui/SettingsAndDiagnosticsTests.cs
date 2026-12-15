@@ -1,4 +1,4 @@
-using VirtualPacDrive.Core.Deck;
+﻿using VirtualPacDrive.Core.Deck;
 using VirtualPacDrive.Core.Model;
 using VirtualPacDrive.Core.Util;
 using VirtualPacDrive.Tests.Support;
@@ -186,15 +186,12 @@ public class SettingsAndDiagnosticsTests
             diag.Refresh();
             Assert.Equal(32, diag.Lamps.Count);
             Assert.All(diag.Lamps, l => Assert.False(l.IsLit));
+            Assert.Equal(Loc.T("diag.linklamps.none"), diag.LinkLamps);
 
-            ui.Engine.Server!.SendOutputs(3, 20);
-            Wait.For("MSME lamps", () => ui.Panel.BusLamp(3) && ui.Panel.BusLamp(20));
+            ui.Engine.Server!.SendLamps((3, 255), (20, 128));              // MSME Link: lamp numbers are MSME's own
+            Wait.For("MSME lamps", () => ui.Panel.Link.LitLamps().Count == 2);
             diag.Refresh();
-            Assert.True(diag.Lamps[3].IsLit);
-            Assert.True(diag.Lamps[20].IsLit);
-            Assert.False(diag.Lamps[4].IsLit);
-            Assert.NotEqual(diag.Lamps[3].Fill, diag.Lamps[4].Fill);
-            Assert.NotEqual(diag.Lamps[3].Fill, diag.Lamps[20].Fill);       // amber for PacDrive 1, cyan for PacDrive 2
+            Assert.Equal(Loc.F("diag.linklamps", "3, 20 (50%)"), diag.LinkLamps);
 
             ui.Engine.Server.SendOutputs();
             ui.Engine.Shared.WriteForTest(0, 1 << 5);                      // MFME: PacDrive 1, output 5
@@ -203,6 +200,9 @@ public class SettingsAndDiagnosticsTests
             diag.Refresh();
             Assert.True(diag.Lamps[5].IsLit);
             Assert.True(diag.Lamps[16].IsLit);
+            Assert.False(diag.Lamps[4].IsLit);
+            Assert.NotEqual(diag.Lamps[5].Fill, diag.Lamps[4].Fill);
+            Assert.NotEqual(diag.Lamps[5].Fill, diag.Lamps[16].Fill);       // amber for PacDrive 1, cyan for PacDrive 2
         });
     }
 
@@ -226,21 +226,23 @@ public class SettingsAndDiagnosticsTests
     }
 
     [Fact]
-    public void Copy_diagnostics_puts_the_report_on_the_clipboard_without_the_msme_key()
+    public void Copy_diagnostics_puts_the_report_on_the_clipboard_without_the_msme_secret()
     {
         Ui.RunAsync(async () =>
         {
             using var ui = new UiHarness(withServer: true);
             ui.Engine.WaitForLink();
-            Assert.Equal("secret", ui.Config.Token);                 // the key MSME's stand-in expects, and this program sends
+            string secret = ui.Engine.Engine.Identity.Secret;        // what the stand-in MSME handed out
+            Assert.NotEmpty(secret);
             var watch = System.Diagnostics.Stopwatch.StartNew();
             await ((AsyncCommand)ui.Main.Diagnostics.CopyCommand).RunAsync();
             Assert.True(watch.ElapsedMilliseconds < 3000, $"building the report took {watch.ElapsedMilliseconds} ms: it runs on the window's thread");
             Assert.NotNull(ui.Platform.Clipboard);
             Assert.Contains("Virtual PacDrive", ui.Platform.Clipboard);
             Assert.Contains(EngineHarness.MsmeProfile, ui.Platform.Clipboard);
-            Assert.Contains("connected: True", ui.Platform.Clipboard);
-            Assert.DoesNotContain("secret", ui.Platform.Clipboard);
+            Assert.Contains("status: Connected", ui.Platform.Clipboard);
+            Assert.Contains("paired with MSME (secret kept): True", ui.Platform.Clipboard);
+            Assert.DoesNotContain(secret, ui.Platform.Clipboard);
             Assert.Equal(Loc.T("diag.copied"), ui.Panel.LastNotice);
         });
     }

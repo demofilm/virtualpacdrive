@@ -439,14 +439,13 @@ public class AppConfigTests
     {
         using var temp = new TempDir();
         string path = temp.Combine("config.json");
-        var config = new AppConfig { Port = 99999, Brightness = 1000, VirtualDevices = 0, PanelId = "  ", Language = " NL " };
+        var config = new AppConfig { LinkPort = 99999, Brightness = 1000, VirtualDevices = 0, Language = " NL " };
         config.Save(path);
 
         var loaded = AppConfig.Load(path);
-        Assert.Equal(7440, loaded.Port);
+        Assert.Equal(0, loaded.LinkPort);                // out of range: automatic
         Assert.Equal(100, loaded.Brightness);
         Assert.Equal(1, loaded.VirtualDevices);
-        Assert.Equal("virtual-pacdrive-streamdeck-xl", loaded.PanelId);
         Assert.Equal("nl", loaded.Language);
     }
 
@@ -454,13 +453,14 @@ public class AppConfigTests
     public void A_missing_or_broken_file_gives_defaults()
     {
         using var temp = new TempDir();
-        Assert.Equal(7440, AppConfig.Load(temp.Combine("nothing.json")).Port);
+        Assert.Equal(0, AppConfig.Load(temp.Combine("nothing.json")).LinkPort);
 
         string broken = temp.Combine("broken.json");
         File.WriteAllText(broken, "{{{{");
         var config = AppConfig.Load(broken);
-        Assert.False(config.LinkEnabled);        // MSME has no controller panel (yet): the USB route is the default
-        Assert.True(config.UsbEnabled);
+        Assert.True(config.LinkEnabled);         // MSME Link is the way; the USB route is the alternative for older MSME
+        Assert.False(config.UsbEnabled);
+        Assert.True(config.LinkAutoProfile);
         Assert.Equal("3,4", config.UsbSerials);
         Assert.Equal(3240, config.UsbPort);
         Assert.True(config.OnlySendKeysToTargets);

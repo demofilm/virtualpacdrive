@@ -276,7 +276,7 @@ public sealed class DeckViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>0 = the buttons go to MSME over the controller link, 1 = the keyboard.</summary>
+    /// <summary>0 = the buttons go to MSME over MSME Link, 1 = the keyboard.</summary>
     public int TargetIndex
     {
         get => _targetIndex;

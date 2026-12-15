@@ -30,6 +30,10 @@ public sealed class KeyEditorViewModel : ObservableObject
     private bool _textColorValid = true;
     private double _dim = 20;
     private decimal? _channel = -1;
+    private decimal? _linkButton = -1;
+    private decimal? _linkLamp = -1;
+    private int _linkActionIndex;
+    private bool _showPicture;
     private string _keyName = "";
     private bool _ctrl;
     private bool _alt;
@@ -213,6 +217,48 @@ public sealed class KeyEditorViewModel : ObservableObject
         set => Apply(ref _channel, value ?? -1, (k, v) => k.Channel = (int)Math.Clamp(v ?? -1, -1, 255), "channel");
     }
 
+    /// <summary>MSME's own number for the button (MSME Link), -1 = none.</summary>
+    public decimal? LinkButton
+    {
+        get => _linkButton;
+        set
+        {
+            if (Apply(ref _linkButton, value ?? -1, (k, v) => k.LinkButton = (int)Math.Clamp(v ?? -1, -1, 9999), "linkbutton"))
+            {
+                Raise(nameof(ShowPictureOption));
+            }
+        }
+    }
+
+    /// <summary>The number of the lamp (MSME Link) that lights the key, -1 = none.</summary>
+    public decimal? LinkLamp
+    {
+        get => _linkLamp;
+        set => Apply(ref _linkLamp, value ?? -1, (k, v) => k.LinkLamp = (int)Math.Clamp(v ?? -1, -1, 9999), "linklamp");
+    }
+
+    /// <summary>The names MSME Link knows for "do this" keys, in the order of the list in the window.</summary>
+    public static readonly string[] LinkActions = ["togglePause", "pause", "resume", "toggleMute", "mute", "unmute", "quickSave", "quickLoad"];
+
+    public int LinkActionIndex
+    {
+        get => _linkActionIndex;
+        set => Apply(ref _linkActionIndex, Math.Clamp(value, 0, LinkActions.Length - 1), (k, v) => k.LinkAction = LinkActions[v], "linkaction");
+    }
+
+    public bool ShowPicture
+    {
+        get => _showPicture;
+        set => Apply(ref _showPicture, value, (k, v) => k.ShowPicture = v, "picture");
+    }
+
+    /// <summary>Only a key that presses an MSME button can show that button's picture.</summary>
+    public bool ShowPictureOption => (int)(_linkButton ?? -1) >= 0;
+
+    public bool ShowLinkButton => Action is KeyActionKind.Default or KeyActionKind.PanelButton;
+
+    public bool ShowLinkAction => Action == KeyActionKind.MsmeAction;
+
     public string ChannelHint
     {
         get
@@ -278,6 +324,8 @@ public sealed class KeyEditorViewModel : ObservableObject
                 Raise(nameof(ShowTargetProfile));
                 Raise(nameof(ShowKeyboardKey));
                 Raise(nameof(ShowChannel));
+                Raise(nameof(ShowLinkButton));
+                Raise(nameof(ShowLinkAction));
                 Raise(nameof(ActionHelp));
             }
         }
@@ -291,7 +339,8 @@ public sealed class KeyEditorViewModel : ObservableObject
     public bool ShowKeyboardKey => Action is KeyActionKind.Default or KeyActionKind.Keyboard;
 
     public bool ShowChannel => Action is not (KeyActionKind.Keyboard or KeyActionKind.NextProfile or KeyActionKind.PreviousProfile
-        or KeyActionKind.SwitchProfile or KeyActionKind.BrightnessUp or KeyActionKind.BrightnessDown or KeyActionKind.LampTest);
+        or KeyActionKind.SwitchProfile or KeyActionKind.BrightnessUp or KeyActionKind.BrightnessDown or KeyActionKind.LampTest
+        or KeyActionKind.MsmeAction);
 
     public bool ShowTargetProfile => Action == KeyActionKind.SwitchProfile;
 
@@ -392,6 +441,10 @@ public sealed class KeyEditorViewModel : ObservableObject
             TextColorHex = k.TextColor;
             Dim = k.Dim;
             Channel = k.Channel;
+            LinkButton = k.LinkButton;
+            LinkLamp = k.LinkLamp;
+            LinkActionIndex = Math.Max(0, Array.IndexOf(LinkActions, k.LinkAction));
+            ShowPicture = k.ShowPicture;
             KeyName = k.Key;
             Ctrl = k.Modifiers.HasFlag(KeyModifiers.Ctrl);
             Alt = k.Modifiers.HasFlag(KeyModifiers.Alt);
@@ -496,10 +549,11 @@ public sealed class KeyEditorViewModel : ObservableObject
             KeyActionKind.None => Loc.T("editor.route.nothing"),
             KeyActionKind.NextProfile or KeyActionKind.PreviousProfile or KeyActionKind.SwitchProfile
                 or KeyActionKind.BrightnessUp or KeyActionKind.BrightnessDown or KeyActionKind.LampTest => Loc.T("editor.route.utility"),
+            KeyActionKind.MsmeAction => Loc.F("editor.route.msmeaction", key.LinkAction),
             _ => engine.Resolve(key, profile) switch
             {
-                PressRoute.Link => Loc.F("editor.route.link", key.Channel),
-                PressRoute.Keyboard when profile.Target == InputTarget.MsmeLink && key.Channel >= 0 && key.Action == KeyActionKind.Default
+                PressRoute.Link => Loc.F("editor.route.link", key.LinkButton),
+                PressRoute.Keyboard when profile.Target == InputTarget.MsmeLink && key.LinkButton >= 0 && key.Action == KeyActionKind.Default
                     => Loc.F("editor.route.keyboardfallback", KeyTable.Describe(key.Key, key.Modifiers)),
                 PressRoute.Keyboard => Loc.F("editor.route.keyboard", KeyTable.Describe(key.Key, key.Modifiers)),
                 _ => Loc.T("editor.route.none"),

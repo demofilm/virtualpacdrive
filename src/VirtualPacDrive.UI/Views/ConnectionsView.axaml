@@ -21,7 +21,37 @@
         </StackPanel>
       </Border>
 
-      <!-- MSME -->
+      <!-- MSME Link -->
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:T conn.link.title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.link.intro}" />
+          <CheckBox IsChecked="{Binding LinkEnabled}" Content="{loc:T conn.link.enable}" Margin="0,6,0,0" />
+          <StackPanel Spacing="6" IsVisible="{Binding LinkEnabled}">
+            <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,4,0,0">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding LinkText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding MsmeInfo}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="primary" Content="{loc:T conn.msme.reconnect}" Command="{Binding ReconnectCommand}" />
+              <Button Content="{loc:T conn.link.forget}" Command="{Binding ForgetPairingCommand}" IsEnabled="{Binding LinkPaired}" />
+            </StackPanel>
+            <CheckBox IsChecked="{Binding LinkAutoProfile}" Content="{loc:T conn.link.autoprofile}" Margin="0,6,0,0" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T conn.link.autoprofile.help}" />
+            <CheckBox IsChecked="{Binding LinkPictures}" Content="{loc:T conn.link.pictures}" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T conn.link.pictures.help}" />
+            <Grid ColumnDefinitions="160,Auto,*" ColumnSpacing="8" Margin="0,6,0,0">
+              <TextBlock Text="{loc:T conn.link.port}" VerticalAlignment="Center" />
+              <NumericUpDown Grid.Column="1" Minimum="0" Maximum="65535" FormatString="0" Value="{Binding LinkPort}" Width="140" />
+              <TextBlock Grid.Column="2" Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" Text="{loc:T conn.link.port.help}" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- MSME over USB -->
       <Border Classes="card">
         <StackPanel Spacing="6">
           <TextBlock Classes="h2" Margin="0" Text="{loc:T conn.msme.title}" />
@@ -65,33 +95,6 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Classes="primary" Content="{loc:T conn.wiring.write}" Command="{Binding WriteWiringCommand}" />
             <Button Content="{loc:T conn.fromwiring.button}" Command="{Binding ProfileFromWiringCommand}" ToolTip.Tip="{loc:T conn.fromwiring.tip}" />
-          </StackPanel>
-
-          <!-- the optional controller panel of some MSME builds -->
-          <TextBlock Classes="h2" Text="{loc:T conn.link.heading}" />
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:T conn.link.intro}" />
-          <CheckBox IsChecked="{Binding LinkEnabled}" Content="{loc:T conn.msme.enable}" />
-          <StackPanel Spacing="6" IsVisible="{Binding LinkEnabled}">
-            <CheckBox IsChecked="{Binding AutoDetect}" Content="{loc:T conn.msme.auto}" />
-            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="26,0,0,0" Text="{loc:T conn.msme.auto.help}" />
-
-            <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" RowSpacing="6" Margin="0,6,0,0"
-                  IsVisible="{Binding !AutoDetect}">
-              <TextBlock Text="{loc:T conn.msme.port}" VerticalAlignment="Center" />
-              <NumericUpDown Grid.Column="1" Minimum="1" Maximum="65535" FormatString="0" Value="{Binding Port}" Width="160" HorizontalAlignment="Left" />
-              <TextBlock Grid.Row="1" Text="{loc:T conn.msme.key}" VerticalAlignment="Center" />
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Token}" PlaceholderText="{loc:T conn.msme.key.watermark}" />
-            </Grid>
-
-            <Border Background="#1B2736" CornerRadius="6" Padding="10" Margin="0,8,0,0">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{Binding LinkText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding MsmeInfo}" TextWrapping="Wrap" />
-              </StackPanel>
-            </Border>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="{loc:T conn.msme.reconnect}" Command="{Binding ReconnectCommand}" />
-            </StackPanel>
           </StackPanel>
         </StackPanel>
       </Border>
